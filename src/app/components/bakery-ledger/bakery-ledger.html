@@ -7,6 +7,18 @@
     <p class="subtitle">Complete financial history and performance analytics.</p>
   </header>
 
+  @if (costWarnings().length > 0) {
+    <div class="cost-warning-banner" role="alert">
+      <strong>Some costs look wrong, so profit below is off.</strong>
+      <ul>
+        @for (w of costWarnings(); track w.recipeName + w.ingredientName) {
+          <li><span class="cost-warning-recipe">{{ w.recipeName }}:</span> {{ w.message }}</li>
+        }
+      </ul>
+      <span class="cost-warning-hint">Fix the package price and weight in your pantry and in the recipe.</span>
+    </div>
+  }
+
   <!-- Summary Cards -->
   <div class="stats-grid">
     <div class="stat-card highlight">

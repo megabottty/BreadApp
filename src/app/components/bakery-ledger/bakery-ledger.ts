@@ -11,6 +11,7 @@ import { ModalService } from '../../services/modal.service';
 import { TenantService } from '../../services/tenant.service';
 import { NotificationPreferencesService } from '../../services/notification-preferences.service';
 import { ToastService } from '../../services/toast.service';
+import { collectLedgerCostWarnings, findRecipeForItem, LedgerCostWarning } from '../../logic/ledger-cost-warnings';
 
 @Component({
   selector: 'app-bakery-ledger',
@@ -68,9 +69,7 @@ export class BakeryLedgerComponent implements OnInit {
     let totalCost = 0;
     completedOrders.forEach(o => {
       o.items.forEach(item => {
-        // Try to find recipe by ID first, then by name as fallback
-        const recipe = recipes.find(r => r.id === item.recipeId) ||
-                       recipes.find(r => r.name === item.name);
+        const recipe = findRecipeForItem(item, recipes);
 
         if (recipe) {
           totalCost += (Number(recipe.totalCost) || 0) * (Number(item.quantity) || 1);
@@ -92,6 +91,12 @@ export class BakeryLedgerComponent implements OnInit {
       averageOrderValue: completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0
     };
   });
+
+  /** Suspicious ingredient costs on recipes feeding the profit numbers above —
+   * a swapped package price/weight can turn a $3 loaf into a $19,000 one. */
+  costWarnings = computed<LedgerCostWarning[]>(() =>
+    collectLedgerCostWarnings(this.allOrders(), this.savedRecipes())
+  );
 
   filteredOrders = computed(() => {
     let orders = this.allOrders();

@@ -21,6 +21,30 @@
   margin-top: 0.5rem;
 }
 
+/* Cost warnings */
+.cost-warning-banner {
+  background: #fff4e5;
+  border: 1px solid #f0b45a;
+  border-left: 4px solid #d98a1c;
+  color: #6b3f00;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.cost-warning-banner ul {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.cost-warning-recipe {
+  font-weight: 600;
+}
+
+.cost-warning-hint {
+  font-size: 0.9rem;
+}
+
 /* Stats Cards */
 .stats-grid {
   display: grid;
