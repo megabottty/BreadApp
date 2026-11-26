@@ -1,7 +1,7 @@
 import { Injectable, signal, computed, inject, effect } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { CalculatedRecipe, Order, PackOption } from '../logic/bakers-math';
-import { resolvePackOptions } from '../logic/pack-options';
+import { packAllowsTwoFlavors, resolvePackOptions, SecondFlavor, splitPackName } from '../logic/pack-options';
 import { ModalService } from './modal.service';
 import { TenantService } from './tenant.service';
 
@@ -9,7 +9,7 @@ import { environment } from '../../environments/environment';
 
 export type FulfillmentType = 'PICKUP' | 'SHIPPING';
 
-export type { PackOption };
+export type { PackOption, SecondFlavor };
 
 export interface CartProduct {
   id?: string;
@@ -32,6 +32,9 @@ export interface CartItem {
   notes?: string;
   selectedOptions?: { name: string; price: number }[];
   packOption?: PackOption;
+  /** The other half of a two-flavor pack (even split). Only honoured while the
+   * line's pack allows it and the line isn't a subscription. */
+  secondFlavor?: SecondFlavor;
 }
 
 /** One bag line as the server prices it. */
@@ -41,6 +44,8 @@ export interface CheckoutLine {
   quantity: number;
   addons: string[];
   isSubscription: boolean;
+  /** Second flavor of a two-flavor pack, or null. */
+  secondRecipeId: string | null;
 }
 
 export interface CheckoutCustomer {
@@ -198,7 +203,8 @@ export class CartService {
       packOptionId: this.resolvePackOption(item)?.id ?? null,
       quantity: item.quantity,
       addons: (item.selectedOptions || []).map(option => option.name),
-      isSubscription: !!item.isSubscription
+      isSubscription: !!item.isSubscription,
+      secondRecipeId: this.activeSecondFlavor(item)?.recipeId ?? null
     })));
 
   private refreshQuote(lines: CheckoutLine[], promoCode: string | undefined): void {
@@ -318,8 +324,11 @@ export class CartService {
     }
   }
 
-  addToCart(product: CalculatedRecipe, quantity: number = 1, notes?: string, selectedOptions?: { name: string; price: number }[], packOption?: PackOption, isSubscription: boolean = false) {
+  addToCart(product: CalculatedRecipe, quantity: number = 1, notes?: string, selectedOptions?: { name: string; price: number }[], packOption?: PackOption, isSubscription: boolean = false, secondFlavor?: SecondFlavor): void {
     const resolvedPackOption = packOption || this.getPackOptions(product)[0];
+    const resolvedSecond = secondFlavor && !isSubscription && packAllowsTwoFlavors(resolvedPackOption) && secondFlavor.recipeId !== product.id
+      ? secondFlavor
+      : undefined;
     this.cartItems.update(prev => {
       // Merge into an identical line (same product, notes, options, pack and
       // purchase type); a one-time loaf and a weekly subscription of the same
@@ -329,7 +338,8 @@ export class CartService {
         item.notes === notes &&
         JSON.stringify(item.selectedOptions) === JSON.stringify(selectedOptions) &&
         item.packOption?.id === resolvedPackOption?.id &&
-        !!item.isSubscription === isSubscription
+        !!item.isSubscription === isSubscription &&
+        item.secondFlavor?.recipeId === resolvedSecond?.recipeId
       );
 
       let updated: CartItem[];
@@ -350,7 +360,7 @@ export class CartService {
           packOptions: product.packOptions,
           itemWeightGrams: product.itemWeightGrams
         };
-        updated = [...prev, { lineId: this.newLineId(), product: productSnapshot, quantity, unitWeightGrams, notes, selectedOptions, packOption: resolvedPackOption, isSubscription }];
+        updated = [...prev, { lineId: this.newLineId(), product: productSnapshot, quantity, unitWeightGrams, notes, selectedOptions, packOption: resolvedPackOption, isSubscription, secondFlavor: resolvedSecond }];
       }
       return updated;
     });
@@ -372,10 +382,23 @@ export class CartService {
     );
   }
 
-  updatePackOption(item: CartItem, packOption: PackOption | null) {
+  updatePackOption(item: CartItem, packOption: PackOption | null): void {
+    // Switching to a pack that can't be split (e.g. 8 -> 4) drops the second flavor.
     this.cartItems.update(prev => prev.map(prevItem =>
-      prevItem.lineId === item.lineId ? { ...prevItem, packOption: packOption || undefined } : prevItem
+      prevItem.lineId === item.lineId
+        ? {
+          ...prevItem,
+          packOption: packOption || undefined,
+          secondFlavor: packAllowsTwoFlavors(packOption) ? prevItem.secondFlavor : undefined
+        }
+        : prevItem
     ));
+  }
+
+  /** The line's second flavor, if its current pack still allows one and it isn't a subscription. */
+  activeSecondFlavor(item: CartItem): SecondFlavor | undefined {
+    if (!item.secondFlavor || item.isSubscription) return undefined;
+    return packAllowsTwoFlavors(this.resolvePackOption(item)) ? item.secondFlavor : undefined;
   }
 
   getPackOptions(product: CartProduct | CalculatedRecipe): PackOption[] {
@@ -393,6 +416,10 @@ export class CartService {
 
   getItemDisplayName(item: CartItem): string {
     const packOption = this.resolvePackOption(item);
+    const second = this.activeSecondFlavor(item);
+    if (packOption && second) {
+      return splitPackName(item.product.name, packOption, second.name);
+    }
     if (packOption) {
       return `${item.product.name} (${packOption.label})`;
     }

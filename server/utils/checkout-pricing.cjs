@@ -61,6 +61,44 @@ const unitWeightOf = (recipe) => {
 };
 
 /**
+ * Short names for the two flavors of a split pack: drops the words both names
+ * end with, so "Plain Bagels" + "Poppy Seed Bagels" -> "Plain", "Poppy Seed".
+ * Mirrors flavorLabels() in src/app/logic/pack-options.ts.
+ */
+const flavorLabels = (nameA, nameB) => {
+  const a = String(nameA || '').trim().split(/\s+/);
+  const b = String(nameB || '').trim().split(/\s+/);
+  let shared = 0;
+  while (shared < a.length - 1 && shared < b.length - 1
+    && a[a.length - 1 - shared].toLowerCase() === b[b.length - 1 - shared].toLowerCase()) shared++;
+  return [a.slice(0, a.length - shared).join(' '), b.slice(0, b.length - shared).join(' ')];
+};
+
+/**
+ * The second flavor for a two-flavor pack, validated, or null for a
+ * single-flavor line. Throws CheckoutError for anything the storefront
+ * wouldn't offer: a pack that doesn't allow it, a subscription, a hidden or
+ * unknown product, a different category, or one not sold in this pack size.
+ */
+const resolveSecondFlavor = (raw, recipe, pack, recipesById) => {
+  const secondId = raw?.secondRecipeId ? String(raw.secondRecipeId) : '';
+  if (!secondId || secondId === String(recipe.id)) return null;
+  if (!pack || !pack.allowTwoFlavors || Number(pack.size) % 2 !== 0) {
+    throw new CheckoutError(`The ${pack ? pack.label : 'single'} ${recipe.name} is one flavor only.`);
+  }
+  if (raw.isSubscription) {
+    throw new CheckoutError('Weekly subscriptions are one flavor. Please pick a single flavor for your subscription.');
+  }
+  const second = recipesById.get(secondId);
+  const secondPacks = second && Array.isArray(second.pack_options) ? second.pack_options : [];
+  if (!second || second.is_hidden || second.category !== recipe.category
+    || !secondPacks.some(p => Number(p.size) === Number(pack.size))) {
+    throw new CheckoutError(`That second flavor isn't available for the ${recipe.name} ${pack.label}. Please choose another.`);
+  }
+  return second;
+};
+
+/**
  * Price the requested lines against recipe rows (keyed by id).
  * Returns { lines, subtotal, hasSubscription }. Each priced line:
  *   { recipeId, name, packLabel, packSize, packCount, unitPrice, addons,
@@ -99,12 +137,19 @@ const priceLines = (requested, recipesById) => {
       .filter(Boolean);
     const addonsPrice = addons.reduce((sum, a) => sum + a.price, 0);
 
+    const second = resolveSecondFlavor(raw, recipe, pack, recipesById);
+
     const unitPrice = roundMoney(basePrice + addonsPrice);
     const quantity = packCount * packSize;
     const addonText = addons.length ? ` + ${addons.map(a => a.name).join(', ')}` : '';
+    let packText = pack ? ` (${pack.label})` : '';
+    if (second) {
+      const [labelA, labelB] = flavorLabels(recipe.name, second.name);
+      packText = ` (${pack.label}: ${packSize / 2} ${labelA} + ${packSize / 2} ${labelB})`;
+    }
     return {
       recipeId: recipe.id,
-      name: `${recipe.name}${pack ? ` (${pack.label})` : ''}${addonText}`,
+      name: `${recipe.name}${packText}${addonText}`,
       packLabel: pack ? pack.label : null,
       packSize,
       packCount,
@@ -113,13 +158,62 @@ const priceLines = (requested, recipesById) => {
       lineTotal: roundMoney(unitPrice * packCount),
       isSubscription: !!raw.isSubscription,
       quantity,
-      weightGrams: Math.round(unitWeightOf(recipe) * quantity)
+      weightGrams: second
+        ? Math.round((unitWeightOf(recipe) + unitWeightOf(second)) * quantity / 2)
+        : Math.round(unitWeightOf(recipe) * quantity),
+      ...(second ? {
+        flavorName: recipe.name,
+        flavorWeightGrams: unitWeightOf(recipe),
+        secondFlavor: { recipeId: second.id, name: second.name, weightGrams: unitWeightOf(second) }
+      } : {})
     };
   });
 
   const subtotal = roundMoney(lines.reduce((sum, l) => sum + l.lineTotal, 0));
   return { lines, subtotal, hasSubscription: lines.some(l => l.isSubscription) };
 };
+
+/**
+ * Priced lines -> the items saved on the order. A two-flavor pack becomes two
+ * items, one per flavor, each with half the pack, so everything that reads
+ * order items by recipe (prep, shopping list, ledger, analytics, forecasts)
+ * counts each flavor correctly without knowing packs can be split. The line
+ * total is split evenly (any odd cent goes to the first half).
+ * Works on lines from priceLines and on lines rebuilt from Stripe metadata.
+ */
+/** "a" or "an" before a pack label, by sound: "an 8 Pack", "an 11 Pack", "a 12 Pack". */
+const article = (label) => (/^(8|11|18|[aeiou])/i.test(String(label).trim()) ? 'an' : 'a');
+
+const toOrderItems = (lines) => (lines || []).flatMap((line) => {
+  // eslint-disable-next-line no-unused-vars
+  const { addons, secondFlavor, flavorName, flavorWeightGrams, ...item } = line;
+  if (!secondFlavor) return [item];
+
+  const half = (Number(line.packSize) || 2) / 2;
+  const packCount = Number(line.packCount) || 1;
+  const packLabel = line.packLabel || `${line.packSize} Pack`;
+  const firstTotal = roundMoney(Math.ceil((Number(line.lineTotal) || 0) * 100 / 2) / 100);
+  const group = `${line.recipeId}+${secondFlavor.recipeId}`;
+  const [labelA, labelB] = flavorLabels(flavorName, secondFlavor.name);
+  const halfItem = (recipeId, name, otherId, otherName, otherLabel, weightPerItem, lineTotal) => ({
+    recipeId,
+    name: `${name}: ${packCount * half} (half of ${packCount > 1 ? `${packCount} × ` : `${article(packLabel)} `}${packLabel}, with ${otherLabel})`,
+    packLabel,
+    packSize: half,
+    packCount,
+    unitPrice: roundMoney(lineTotal / packCount),
+    lineTotal,
+    isSubscription: false,
+    quantity: packCount * half,
+    weightGrams: Math.round((Number(weightPerItem) || 0) * packCount * half),
+    flavorSplit: { group, withRecipeId: otherId, withName: otherName }
+  });
+  return [
+    halfItem(line.recipeId, flavorName, secondFlavor.recipeId, secondFlavor.name, labelB, flavorWeightGrams, firstTotal),
+    halfItem(secondFlavor.recipeId, secondFlavor.name, line.recipeId, flavorName, labelA, secondFlavor.weightGrams,
+      roundMoney((Number(line.lineTotal) || 0) - firstTotal))
+  ];
+});
 
 /**
  * Discount in dollars for a priced bag. promo is a bakery_promos row or null;
@@ -208,7 +302,10 @@ const cleanCustomer = (input, { normalizePhone }) => {
 // ---------------------------------------------------------------------------
 
 const loadRecipes = async (supabase, tenantId, requested) => {
-  const ids = [...new Set((requested || []).map(l => String(l?.recipeId || '')).filter(Boolean))];
+  const ids = [...new Set((requested || [])
+    .flatMap(l => [l?.recipeId, l?.secondRecipeId])
+    .map(id => String(id || ''))
+    .filter(Boolean))];
   if (ids.length === 0) return new Map();
   const { data, error } = await supabase
     .from('bakery_recipes')
@@ -294,6 +391,8 @@ module.exports = {
   CheckoutError,
   resolveAddons,
   priceLines,
+  toOrderItems,
+  flavorLabels,
   computeDiscount,
   checkPickupDate,
   cleanCustomer,

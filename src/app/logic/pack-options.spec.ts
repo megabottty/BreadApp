@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { resolvePackOptions, getStartingPrice, calculatePackEconomics } from './pack-options';
-import { calculateBakersMath, Recipe } from './bakers-math';
+import { resolvePackOptions, getStartingPrice, calculatePackEconomics, twoFlavorPartners, flavorLabels, splitPackName, packAllowsTwoFlavors } from './pack-options';
+import { calculateBakersMath, PackOption, Recipe } from './bakers-math';
 
 describe('resolvePackOptions', () => {
   it('prefers pack options saved on the product', () => {
@@ -87,5 +87,34 @@ describe('calculatePackEconomics', () => {
   it('returns no pack economics for a plain loaf with no packs', () => {
     const recipe = calculateBakersMath({ ...oneItemFlourRecipe, category: 'BREAD' });
     expect(calculatePackEconomics(recipe)).toEqual([]);
+  });
+});
+
+describe('two-flavor packs', () => {
+  const packs: PackOption[] = [
+    { id: '4-pack', label: '4 Pack', size: 4, price: 12 },
+    { id: '8-pack', label: '8 Pack', size: 8, price: 20, allowTwoFlavors: true }
+  ];
+  const plain = { id: 'r-plain', name: 'Plain Bagels', category: 'BAGEL' as const, packOptions: packs };
+  const products = [
+    plain,
+    { id: 'r-poppy', name: 'Poppy Seed Bagels', category: 'BAGEL' as const, packOptions: packs },
+    { id: 'r-hidden', name: 'Secret Bagels', category: 'BAGEL' as const, packOptions: packs, isHidden: true },
+    { id: 'r-mini', name: 'Mini Bagels', category: 'BAGEL' as const, packOptions: [packs[0]] },
+    { id: 'r-cookie', name: 'Snickerdoodles', category: 'COOKIE' as const, packOptions: packs }
+  ];
+
+  it('offers other visible products in the same category sold in that pack size', () => {
+    expect(twoFlavorPartners(plain, packs[1], products).map(p => p.id)).toEqual(['r-poppy']);
+  });
+
+  it('offers nothing for a pack that does not allow two flavors', () => {
+    expect(twoFlavorPartners(plain, packs[0], products)).toEqual([]);
+    expect(packAllowsTwoFlavors({ id: '5-pack', label: '5 Pack', size: 5, price: 10, allowTwoFlavors: true })).toBe(false);
+  });
+
+  it('names the split the same way the server does', () => {
+    expect(flavorLabels('Plain Bagels', 'Poppy Seed Bagels')).toEqual(['Plain', 'Poppy Seed']);
+    expect(splitPackName('Plain Bagels', packs[1], 'Poppy Seed Bagels')).toBe('Plain Bagels (8 Pack: 4 Plain + 4 Poppy Seed)');
   });
 });

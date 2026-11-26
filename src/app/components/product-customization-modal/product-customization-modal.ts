@@ -2,7 +2,10 @@ import { Component, inject, signal, computed, effect, ChangeDetectionStrategy } 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ModalService } from '../../services/modal.service';
-import { CartService, PackOption } from '../../services/cart.service';
+import { CartService, PackOption, SecondFlavor } from '../../services/cart.service';
+import { RecipeService } from '../../services/recipe.service';
+import { CalculatedRecipe } from '../../logic/bakers-math';
+import { flavorLabels, twoFlavorPartners } from '../../logic/pack-options';
 import { ToastService } from '../../services/toast.service';
 import { SubscriptionGateService } from '../../services/subscription-gate.service';
 
@@ -19,6 +22,7 @@ export class ProductCustomizationModalComponent {
   cartService = inject(CartService);
   private readonly toastService = inject(ToastService);
   private readonly subscriptionGate = inject(SubscriptionGateService);
+  private readonly recipeService = inject(RecipeService);
 
   notes = signal<string>('');
   /** One-time purchase (false) or weekly subscription (true). */
@@ -26,6 +30,42 @@ export class ProductCustomizationModalComponent {
   quantity = signal<number>(1);
   packOptions = signal<PackOption[]>([]);
   selectedPackId = signal<string>('');
+  /** Second flavor for a two-flavor pack; '' = same flavor for the whole pack. */
+  secondFlavorId = signal<string>('');
+
+  private readonly selectedPack = computed<PackOption | undefined>(() =>
+    this.packOptions().find(option => option.id === this.selectedPackId())
+  );
+
+  /** Other flavors this pack can be split with (none for the 4 pack, or a subscription). */
+  flavorPartners = computed<CalculatedRecipe[]>(() => {
+    const product = this.modalService.activeModal()?.product;
+    if (!product || this.isSubscription()) return [];
+    return twoFlavorPartners(product, this.selectedPack(), this.recipeService.savedRecipes());
+  });
+
+  /** "4 Plain + 4 Poppy Seed" under the picker, once a second flavor is chosen. */
+  splitSummary = computed<string>(() => {
+    const product = this.modalService.activeModal()?.product;
+    const pack = this.selectedPack();
+    const second = this.flavorPartners().find(p => p.id === this.secondFlavorId());
+    if (!product || !pack || !second) return '';
+    const [labelA, labelB] = flavorLabels(product.name, second.name);
+    return `${pack.size / 2} ${labelA} + ${pack.size / 2} ${labelB}`;
+  });
+
+  /** The chosen pack could be split, but weekly subscriptions are one flavor. */
+  splitBlockedBySubscription = computed<boolean>(() => {
+    const product = this.modalService.activeModal()?.product;
+    if (!product || !this.isSubscription()) return false;
+    return twoFlavorPartners(product, this.selectedPack(), this.recipeService.savedRecipes()).length > 0;
+  });
+
+  /** Short name for a partner in the picker ("Poppy Seed", not "Poppy Seed Bagels"). */
+  partnerLabel(partner: CalculatedRecipe): string {
+    const product = this.modalService.activeModal()?.product;
+    return product ? flavorLabels(product.name, partner.name)[1] : partner.name;
+  }
 
   /** Price shown in the header: the selected pack's price, or the base price when there are no packs. */
   displayPrice = computed(() => {
@@ -102,6 +142,7 @@ export class ProductCustomizationModalComponent {
         const options = this.cartService.getPackOptions(product);
         this.packOptions.set(options);
         this.selectedPackId.set(options[0]?.id || '');
+        this.secondFlavorId.set('');
         this.notes.set('');
         this.quantity.set(1);
         this.isSubscription.set(!!modal.subscription);
@@ -137,6 +178,9 @@ export class ProductCustomizationModalComponent {
       const packOption = this.packOptions().find(option => option.id === this.selectedPackId()) || undefined;
       const quantity = this.quantity();
       const isSubscription = this.isSubscription();
+      // Only a flavor still offered for the chosen pack (switching 8 -> 4 hides the picker).
+      const partner = this.flavorPartners().find(p => p.id === this.secondFlavorId());
+      const secondFlavor: SecondFlavor | undefined = partner?.id ? { recipeId: partner.id, name: partner.name } : undefined;
 
       // A subscription must belong to an account (see SubscriptionGateService).
       if (isSubscription && !this.subscriptionGate.canSubscribe()) {
@@ -151,12 +195,14 @@ export class ProductCustomizationModalComponent {
         this.notes(),
         selectedOptions,
         packOption,
-        isSubscription
+        isSubscription,
+        secondFlavor
       );
       this.close();
       // Stay on the storefront so they can keep browsing; the toast (and the
       // nav badge) confirm it landed, with a one-tap route to the bag.
-      const what = quantity > 1 ? `${quantity} × ${modal.product.name}` : modal.product.name;
+      const productName = secondFlavor ? `${modal.product.name} + ${secondFlavor.name}` : modal.product.name;
+      const what = quantity > 1 ? `${quantity} × ${productName}` : productName;
       const message = isSubscription ? `Added a weekly subscription for ${what} to your bag.` : `Added ${what} to your bag.`;
       this.toastService.success(message, 4000, { label: 'View bag', route: '/cart' });
     }

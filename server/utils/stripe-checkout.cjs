@@ -13,6 +13,7 @@
  */
 const { todayInDenver, addDays, weekdayOf, formatBakeDate } = require('./subscriptions.cjs');
 const { normalizePhone } = require('./phone.cjs');
+const { toOrderItems } = require('./checkout-pricing.cjs');
 
 const cents = (dollars) => Math.round((Number(dollars) || 0) * 100);
 const meta = (value, max = 490) => String(value ?? '').slice(0, max);
@@ -47,7 +48,16 @@ const buildSessionParams = ({ quote, tenantId, customerId, frontendUrl, couponId
           recipeId: String(line.recipeId),
           packSize: String(line.packSize),
           packWeightGrams: String(Math.round(line.weightGrams / line.packCount)),
-          sub: line.isSubscription ? '1' : '0'
+          sub: line.isSubscription ? '1' : '0',
+          // Two-flavor pack: enough to save it as two half items (toOrderItems).
+          ...(line.secondFlavor ? {
+            packLabel: meta(line.packLabel),
+            flavorName: meta(line.flavorName),
+            flavorWeightGrams: String(line.flavorWeightGrams),
+            secondRecipeId: String(line.secondFlavor.recipeId),
+            secondName: meta(line.secondFlavor.name),
+            secondWeightGrams: String(line.secondFlavor.weightGrams)
+          } : {})
         }
       }
     }
@@ -84,7 +94,13 @@ const readOrderItems = async (stripe, session) => {
       unitPrice: (li.price?.unit_amount || 0) / 100,
       lineTotal: (li.amount_subtotal || 0) / 100,
       isSubscription: pm.sub === '1' || Boolean(li.price?.recurring),
-      weightGrams: (Number(pm.packWeightGrams) || 0) * packCount
+      weightGrams: (Number(pm.packWeightGrams) || 0) * packCount,
+      ...(pm.secondRecipeId ? {
+        packLabel: pm.packLabel || null,
+        flavorName: pm.flavorName,
+        flavorWeightGrams: Number(pm.flavorWeightGrams) || 0,
+        secondFlavor: { recipeId: pm.secondRecipeId, name: pm.secondName, weightGrams: Number(pm.secondWeightGrams) || 0 }
+      } : {})
     });
   }
   const hasRecipeIds = items.some(i => i.recipeId);
@@ -95,7 +111,7 @@ const readOrderItems = async (stripe, session) => {
       if (Array.isArray(legacy) && legacy.length) return legacy;
     } catch { /* use the Stripe lines */ }
   }
-  return items;
+  return toOrderItems(items);
 };
 
 const readCard = async (stripe, session) => {

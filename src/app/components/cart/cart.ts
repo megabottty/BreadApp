@@ -297,6 +297,11 @@ export class CartComponent implements OnInit {
     this.cartService.updatePackOption(item, option);
   }
 
+  /** A two-flavor pack can't also be a weekly subscription. */
+  hasSecondFlavor(item: CartItem): boolean {
+    return !!this.cartService.activeSecondFlavor(item);
+  }
+
   itemDisplayName(item: CartItem): string {
     return this.cartService.getItemDisplayName(item);
   }

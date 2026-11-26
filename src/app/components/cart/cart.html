@@ -69,7 +69,9 @@
                       <p class="item-note"><em>Note: {{item.notes}}</em></p>
                     }
 
-                    @if (authService.isAuthenticated()) {
+                    @if (hasSecondFlavor(item)) {
+                      <p class="subscription-guest-note">Two-flavor packs are one-time only. Weekly subscriptions are one flavor.</p>
+                    } @else if (authService.isAuthenticated()) {
                       <label for="subscription-{{item.lineId}}" class="subscription-toggle">
                         <input type="checkbox" id="subscription-{{item.lineId}}" [checked]="item.isSubscription" (change)="toggleSubscription(item)" [attr.aria-label]="'Enable weekly subscription for ' + item.product.name">
                         Weekly Subscription

@@ -78,6 +78,9 @@ export interface PackOption {
   label: string;
   size: number;
   price: number;
+  /** Customer may split this pack evenly between two flavors (two products
+   * in the same category that also come in this pack size). Even sizes only. */
+  allowTwoFlavors?: boolean;
 }
 
 export interface Recipe {
@@ -459,6 +462,9 @@ export interface OrderItem {
   unitPrice?: number;
   lineTotal?: number;
   isSubscription?: boolean;
+  /** Set when this item is one half of a two-flavor pack: both halves share
+   * the same `group`, and `withName` is the other half's product name. */
+  flavorSplit?: { group: string; withRecipeId: string; withName: string };
 }
 
 export interface Order {

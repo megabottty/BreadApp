@@ -86,7 +86,8 @@ const sanitizePackOptions = (input) => {
       id,
       label: String(raw.label || '').trim() || (size === 1 ? 'Single' : `${size} Pack`),
       size,
-      price
+      price,
+      ...(raw.allowTwoFlavors === true && size >= 2 && size % 2 === 0 ? { allowTwoFlavors: true } : {})
     });
   }
   return result;
@@ -210,7 +211,7 @@ router.post('/', async (req, res) => {
         paymentStatus: 'PENDING',
         orderSource: 'ONLINE',
         pickupDate: quote.pickupDate,
-        items: quote.lines.map(({ addons, ...line }) => line),
+        items: pricing.toOrderItems(quote.lines),
         notes: quote.customer.notes,
         totalPrice: quote.total,
         promoCode: quote.promo ? quote.promo.code : null,

@@ -39,6 +39,21 @@
             </div>
           }
 
+          @if (flavorPartners().length > 0) {
+            <div class="section">
+              <h3><label for="second-flavor">Second flavor <span class="optional-tag">(optional)</span></label></h3>
+              <select id="second-flavor" class="second-flavor-select" [ngModel]="secondFlavorId()" (ngModelChange)="secondFlavorId.set($event)">
+                <option value="">Same flavor for the whole pack</option>
+                @for (partner of flavorPartners(); track partner.id) {
+                  <option [value]="partner.id">Half {{ partnerLabel(partner) }}</option>
+                }
+              </select>
+              @if (splitSummary()) {
+                <p class="split-summary">Your pack: {{ splitSummary() }}</p>
+              }
+            </div>
+          }
+
           <!-- Add-ons Section -->
           @if (addOns().length > 0) {
             <div class="section">
@@ -80,6 +95,9 @@
                 <span class="option-name">
                   Weekly subscription
                   <small class="option-hint">Baked fresh and delivered every week. Pause, skip, or cancel anytime from your profile.</small>
+                  @if (splitBlockedBySubscription()) {
+                    <small class="option-hint">Weekly subscriptions are one flavor. Choose one-time to mix two flavors.</small>
+                  }
                 </span>
               </label>
             </div>

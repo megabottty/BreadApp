@@ -116,7 +116,7 @@
 
       <div class="form-group">
         <label id="pack-options-label">Pack Options (optional)</label>
-        <small class="form-hint">Sell in bundles, e.g. 6 cookies for $10. Price is for the whole pack. Leave empty to sell singly at the base price.</small>
+        <small class="form-hint">Sell in bundles, e.g. 6 cookies for $10. Price is for the whole pack. Leave empty to sell singly at the base price. "Two flavors" lets customers split an even-sized pack half and half with another product in the same category that comes in the same pack size.</small>
         <div formArrayName="packOptions" class="pack-options-editor" aria-labelledby="pack-options-label">
           @for (opt of packOptions.controls; track opt; let i = $index) {
             <div [formGroupName]="i" class="pack-option-row">
@@ -132,6 +132,10 @@
                 <label for="pack-price-{{i}}" class="tiny-label-mobile">Price ($)</label>
                 <input id="pack-price-{{i}}" type="number" min="0" step="0.01" formControlName="price">
               </div>
+              <label class="pack-two-flavors" for="pack-two-flavors-{{i}}">
+                <input id="pack-two-flavors-{{i}}" type="checkbox" formControlName="allowTwoFlavors">
+                Two flavors
+              </label>
               <button type="button" class="btn-remove-image" (click)="removePackOption(i)" [attr.aria-label]="'Remove pack option ' + (i + 1)">×</button>
             </div>
           }

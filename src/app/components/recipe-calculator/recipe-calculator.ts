@@ -304,7 +304,7 @@ export class RecipeCalculatorComponent implements OnInit, OnDestroy {
     const packOptionsArray = this.packOptions;
     packOptionsArray.clear();
     (recipe.packOptions || []).forEach((opt: PackOption) => {
-      packOptionsArray.push(this.createPackOption(opt.label, opt.size, opt.price));
+      packOptionsArray.push(this.createPackOption(opt.label, opt.size, opt.price, !!opt.allowTwoFlavors));
     });
 
     const imagesArray = this.recipeForm.get('images') as FormArray;
@@ -966,11 +966,12 @@ export class RecipeCalculatorComponent implements OnInit, OnDestroy {
     return this.recipeForm.get('packOptions') as FormArray;
   }
 
-  createPackOption(label = '', size = 1, price = 0): FormGroup {
+  createPackOption(label = '', size = 1, price = 0, allowTwoFlavors = false): FormGroup {
     return this.fb.group({
       label: [label],
       size: [size, [Validators.required, Validators.min(1)]],
-      price: [price, [Validators.required, Validators.min(0)]]
+      price: [price, [Validators.required, Validators.min(0)]],
+      allowTwoFlavors: [allowTwoFlavors]
     });
   }
 
@@ -1032,7 +1033,9 @@ export class RecipeCalculatorComponent implements OnInit, OnDestroy {
             id: size === 1 ? 'single' : `${size}-pack`,
             label: (opt.label || '').trim() || (size === 1 ? 'Single' : `${size} Pack`),
             size,
-            price: Number(opt.price) || 0
+            price: Number(opt.price) || 0,
+            // Even sizes only -- the pack is split half and half.
+            ...(opt.allowTwoFlavors && size >= 2 && size % 2 === 0 ? { allowTwoFlavors: true } : {})
           };
         })
     };
