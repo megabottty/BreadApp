@@ -253,6 +253,30 @@ const PRODUCTS = [
     bakeMinutes: 25,
     price: 15, // sold whole only
     photo: '~/Desktop/signal-2026-12-13-15-02-36-481_002.jpg'
+  },
+  {
+    name: 'Garden Veggie Focaccia',
+    category: 'BREAD',
+    flavorProfile: 'SAVORY',
+    description: 'Golden, dimpled sourdough focaccia made with my starter and plenty of olive oil, topped with sliced cherry tomatoes, sweet bell peppers, red onion and fresh basil. Colorful, crisp on the bottom and soft inside — great on its own, with soup, or as the base for a sandwich.',
+    batchYield: 1, // the plain loaf dough, pressed into one pan
+    batch: [
+      ['Bread Flour', 400, 'FLOUR'],
+      ['Water', 300, 'WATER'],
+      ['Starter', 75, 'LEVAIN'],
+      ['Salt', 10, 'SALT'],
+      ['Olive Oil', 45],
+      ['Bell Pepper', 75], // about half a pepper
+      ['Cherry Tomatoes', 100], // about 10
+      ['Onion', 75], // about half, red onion
+      ['Fresh Basil', 10] // "$1 for what I use"; pantry prices it at $1 per 10g
+    ],
+    itemWeightGrams: 820, // about the plain loaf's 710g, plus oil and toppings
+    servingSizeGrams: 50,
+    prepMinutes: 0,
+    bakeMinutes: 25,
+    price: 18, // sold whole only
+    photo: '~/Desktop/signal-2026-12-13-15-02-57-453_002.jpg'
   }
 ];
 
