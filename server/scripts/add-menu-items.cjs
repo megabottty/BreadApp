@@ -51,7 +51,10 @@ const NUTRITION = {
   'Baking Powder': { caloriesPer100g: 53, proteinPer100g: 0, carbsPer100g: 28, fatPer100g: 0 },
   'Chocolate Chips': { caloriesPer100g: 478, proteinPer100g: 4, carbsPer100g: 65, fatPer100g: 23 },
   'Oatmeal': { caloriesPer100g: 389, proteinPer100g: 16.9, carbsPer100g: 66, fatPer100g: 6.9 },
-  'Raisins': { caloriesPer100g: 299, proteinPer100g: 3, carbsPer100g: 79, fatPer100g: 0.5 }
+  'Raisins': { caloriesPer100g: 299, proteinPer100g: 3, carbsPer100g: 79, fatPer100g: 0.5 },
+  'Cocoa Powder': { caloriesPer100g: 228, proteinPer100g: 19.6, carbsPer100g: 57.9, fatPer100g: 13.7 },
+  'Vegetable Oil': { caloriesPer100g: 884, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 100 },
+  'powdered sugar': { caloriesPer100g: 389, proteinPer100g: 0, carbsPer100g: 99.8, fatPer100g: 0 }
 };
 
 /**
@@ -140,7 +143,37 @@ const PRODUCTS = [
     prepMinutes: 180, // soak raisins, mix, freeze 30 min, fridge 2 h
     bakeMinutes: 18,
     packs: COOKIE_PACKS,
-    photo: '~/Desktop/Screenshot 2026-12-13 at 2.31.58\u202fPM.png' // macOS puts a narrow no-break space before AM/PM
+    // Swapped 2026-12-13 for the baker's own packaged-cookie photo, with the
+    // street address on the label blurred (the first one wasn't hers).
+    photo: null
+  },
+  {
+    name: 'Chocolate Crinkle',
+    category: 'COOKIE',
+    flavorProfile: 'SWEET',
+    description: 'Fudgy sourdough chocolate crinkle cookies made with my starter discard and rich cocoa, rolled generously in powdered sugar so they bake up with that crackly, snowy top. Soft and brownie-like in the middle.',
+    batchYield: 7, // 70-75g scoops (the source recipe uses 33-35g)
+    batch: [
+      ['All-Purpose Flour', 120, 'FLOUR'],
+      ['Cocoa Powder', 50],
+      ['Baking Powder', 4], // 1 tsp
+      ['Salt', 3, 'SALT'], // 1/2 tsp
+      ['Starter', 50, 'LEVAIN'], // discard
+      ['Vegetable Oil', 45],
+      ['Brown Sugar', 100],
+      ['Sugar', 100],
+      ['Egg', 50],
+      ['Vanilla Extract', 4] // 1 tsp
+    ],
+    // Rolled very generously: ~4g of powdered sugar sticks to each cookie.
+    perItemExtras: [['powdered sugar', 4]],
+    itemWeightGrams: 65,
+    prepMinutes: 210, // mix, chill at least 3 h
+    bakeMinutes: 14, // 9-11 min in the recipe is for 35g cookies
+    packs: COOKIE_PACKS,
+    // Uploaded 2026-12-13: the baker's own packaged-cookie photo with the
+    // label's street address blurred. Set a path here to add one when re-running.
+    photo: null
   }
 ];
 
