@@ -52,7 +52,19 @@ export class StorefrontComponent implements OnInit {
 
   products = this.recipeService.savedRecipes;
   isLoading = this.recipeService.isLoading;
-  categories = signal<RecipeCategory[]>(['BREAD', 'PASTRY', 'COOKIE', 'BAGEL', 'MUFFIN', 'SPECIAL', 'OTHER']);
+  private readonly allCategories: readonly RecipeCategory[] = ['BREAD', 'PASTRY', 'COOKIE', 'BAGEL', 'MUFFIN', 'SPECIAL', 'OTHER'];
+  /**
+   * Only the category tabs with something in them, so an empty tab (e.g.
+   * Pastry or Muffin before those are on the menu) doesn't lead to a blank
+   * page. A tab comes back on its own once a product is added to it.
+   */
+  categories = computed<RecipeCategory[]>(() => {
+    const isBaker = this.authService.isBaker();
+    const inUse = new Set<RecipeCategory>(
+      this.products().filter((p) => isBaker || !p.isHidden).map((p) => p.category)
+    );
+    return this.allCategories.filter((cat) => inUse.has(cat));
+  });
   selectedCategory = signal<RecipeCategory | 'ALL'>('ALL');
   selectedFlavor = signal<FlavorProfile | 'ALL'>('ALL');
 
