@@ -202,6 +202,32 @@ const PRODUCTS = [
       { id: '12-pack', label: '12 Pack', size: 12, price: 22 }
     ],
     photo: '~/Desktop/signal-2026-12-13-15-01-18-541_002.jpg'
+  },
+  {
+    name: 'Lemon Crinkle',
+    category: 'COOKIE',
+    flavorProfile: 'SWEET',
+    description: 'Bright, chewy sourdough lemon crinkle cookies made with my starter discard and fresh lemon juice and zest, rolled in powdered sugar for that crackly, snowy top. Sweet, zesty, and soft in the middle.',
+    batchYield: 10, // ~70g scoops
+    batch: [
+      ['All-Purpose Flour', 270, 'FLOUR'],
+      ['Baking Powder', 4],
+      ['Salt', 3, 'SALT'], // fine sea salt
+      ['Starter', 50, 'LEVAIN'], // discard
+      ['Butter', 56], // melted
+      ['Sugar', 200],
+      ['Egg', 50],
+      ['Vanilla Extract', 2],
+      // 3 small lemons: 3 tbsp juice (~45g) + zest (~6g). Priced per lemon in
+      // the pantry item, so the batch counts the 3 lemons ($2.25).
+      ['Lemon Juice & Zest', 51]
+    ],
+    perItemExtras: [['powdered sugar', 3]], // 30g for the batch, rolled generously
+    itemWeightGrams: 65,
+    prepMinutes: 210, // mix, chill
+    bakeMinutes: 14,
+    packs: COOKIE_PACKS,
+    photo: '~/Desktop/signal-2026-12-13-15-06-01-551_002.jpg'
   }
 ];
 
