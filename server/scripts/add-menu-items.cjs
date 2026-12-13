@@ -56,6 +56,9 @@ const NUTRITION = {
   'Vegetable Oil': { caloriesPer100g: 884, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 100 },
   'powdered sugar': { caloriesPer100g: 389, proteinPer100g: 0, carbsPer100g: 99.8, fatPer100g: 0 },
   'Water': { caloriesPer100g: 0, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 0 },
+  'Olive Oil': { caloriesPer100g: 884, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 100 },
+  'Minced garlic': { caloriesPer100g: 149, proteinPer100g: 6.4, carbsPer100g: 33, fatPer100g: 0.5 },
+  'Rosemary': { caloriesPer100g: 131, proteinPer100g: 3.3, carbsPer100g: 20.7, fatPer100g: 5.9 }, // fresh
   'Milk': { caloriesPer100g: 61, proteinPer100g: 3.2, carbsPer100g: 4.8, fatPer100g: 3.3 } // whole milk
 };
 
@@ -228,6 +231,28 @@ const PRODUCTS = [
     bakeMinutes: 14,
     packs: COOKIE_PACKS,
     photo: '~/Desktop/signal-2026-12-13-15-06-01-551_002.jpg'
+  },
+  {
+    name: 'Garlic Rosemary Focaccia',
+    category: 'BREAD',
+    flavorProfile: 'SAVORY',
+    description: 'Golden, dimpled sourdough focaccia made with my starter and plenty of olive oil, topped with roasted garlic, fresh rosemary and a sprinkle of coarse salt. Crisp on the bottom, soft and airy inside — perfect for dipping, sandwiches, or tearing into warm.',
+    batchYield: 1, // the plain loaf dough, pressed into one pan
+    batch: [
+      ['Bread Flour', 400, 'FLOUR'],
+      ['Water', 300, 'WATER'],
+      ['Starter', 75, 'LEVAIN'],
+      ['Salt', 10, 'SALT'],
+      ['Olive Oil', 45],
+      ['Minced garlic', 25],
+      ['Rosemary', 25]
+    ],
+    itemWeightGrams: 760, // about the plain loaf's 710g, plus oil and toppings
+    servingSizeGrams: 50, // same as the loaves
+    prepMinutes: 0, // same as the loaves
+    bakeMinutes: 25,
+    price: 15, // sold whole only
+    photo: '~/Desktop/signal-2026-12-13-15-02-36-481_002.jpg'
   }
 ];
 
@@ -301,7 +326,9 @@ async function main() {
     const cost = ingredients.reduce((sum, i) => sum + (i.bulkPrice ? (i.bulkPrice / i.bulkWeight) * i.weight : 0), 0);
     console.log(`+ ${product.name} (${product.category}) — ${round1(dough)}g per item, ingredient cost ~$${cost.toFixed(2)}`);
     ingredients.forEach((i) => console.log(`    ${i.name}: ${i.weight}g`));
-    console.log(`    packs: ${product.packs.map((p) => `${p.label} $${p.price}`).join(', ')}`);
+    console.log(product.packs
+      ? `    packs: ${product.packs.map((p) => `${p.label} $${p.price}`).join(', ')}`
+      : `    price: $${product.price} (sold whole, no packs)`);
     if (missingPrice.length) console.log(`    no pantry price yet: ${missingPrice.join(', ')}`);
     if (missingNutrition.length) console.log(`    NO NUTRITION: ${missingNutrition.join(', ')}`);
 
@@ -324,7 +351,7 @@ async function main() {
       tenant_id: tenant.id,
       name: product.name,
       category: product.category,
-      price: Math.min(...product.packs.map((p) => p.price)),
+      price: product.packs ? Math.min(...product.packs.map((p) => p.price)) : product.price,
       description: product.description,
       flavor_profile: product.flavorProfile || null,
       ingredients,
@@ -334,9 +361,9 @@ async function main() {
       is_hidden: false,
       product_type: 'PHYSICAL',
       available_addons: [],
-      serving_size_grams: product.itemWeightGrams,
+      serving_size_grams: product.servingSizeGrams || product.itemWeightGrams,
       item_weight_grams: product.itemWeightGrams,
-      pack_options: product.packs
+      pack_options: product.packs || []
     };
     const { data, error } = await supabase.from('bakery_recipes').insert(row).select('id').single();
     if (error) throw new Error(`Saving ${product.name}: ${error.message}`);
