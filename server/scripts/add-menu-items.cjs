@@ -251,7 +251,7 @@ const PRODUCTS = [
     servingSizeGrams: 50, // same as the loaves
     prepMinutes: 0, // same as the loaves
     bakeMinutes: 25,
-    price: 15, // sold whole only
+    price: 18, // sold whole only (raised from $15 on 2026-12-13)
     photo: '~/Desktop/signal-2026-12-13-15-02-36-481_002.jpg'
   },
   {
@@ -275,7 +275,7 @@ const PRODUCTS = [
     servingSizeGrams: 50,
     prepMinutes: 0,
     bakeMinutes: 25,
-    price: 18, // sold whole only
+    price: 21, // sold whole only (raised from $18 on 2026-12-13)
     photo: '~/Desktop/signal-2026-12-13-15-02-57-453_002.jpg'
   }
 ];
