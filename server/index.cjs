@@ -284,6 +284,8 @@ app.use(express.static(distPath, {
 // the render costs ~1s of server time, which was most of mobile TTFB. Writes
 // under /api/orders invalidate the cache so admins see their edits immediately.
 const ssrCache = require('./utils/ssr-cache.cjs');
+// Keep in step with trustProxyHeaders in src/server.ts.
+const SSR_TRUSTED_PROXY_HEADERS = new Set(['x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-for', 'x-forwarded-port']);
 let angularRenderPromise = null;
 function getAngularRenderer() {
   if (!angularRenderPromise) {
@@ -315,10 +317,19 @@ app.get(['/front', '/b/:slug'], async (req, res, next) => {
     return res.status(200).send(cached);
   }
 
+  // Angular serves the empty client shell if it sees any X-Forwarded-* header
+  // it doesn't trust (see src/server.ts), so drop any others the proxy adds.
+  for (const name of Object.keys(req.headers)) {
+    if (name.startsWith('x-forwarded-') && !SSR_TRUSTED_PROXY_HEADERS.has(name)) delete req.headers[name];
+  }
+
   try {
     const result = await render(req);
     if (!result) return next();
-    if (result.status === 200) ssrCache.set(cacheKey, result.html);
+    // Only cache a real server render. Angular sometimes hands back the empty
+    // client-side shell instead (e.g. a request header it won't trust), and
+    // caching that would serve the empty page to every visitor until the next deploy.
+    if (result.status === 200 && result.html.includes('ng-server-context="ssr"')) ssrCache.set(cacheKey, result.html);
     res.setHeader('X-SSR-Cache', 'MISS');
     res.status(result.status).send(result.html);
   } catch (err) {

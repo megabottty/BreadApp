@@ -10,7 +10,13 @@ import { join } from 'node:path';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
-const angularApp = new AngularNodeAppEngine();
+// Render (and Cloudflare in front of it) add X-Forwarded-* headers to every
+// request. Angular falls back to an empty client-rendered page whenever it sees
+// one it wasn't told to trust, so list the ones the proxy sets. Hosts are still
+// checked against "allowedHosts" in angular.json.
+const angularApp = new AngularNodeAppEngine({
+  trustProxyHeaders: ['x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-for', 'x-forwarded-port'],
+});
 
 /**
  * Example Express Rest API endpoints can be defined here.

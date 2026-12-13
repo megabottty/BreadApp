@@ -48,7 +48,7 @@ export class FooterComponent {
   // let's use the iframe search approach which is free and doesn't require a key
   displayMapUrl = computed(() => {
     const tenant = this.tenantService.tenant();
-    const address = tenant?.address || '863 West Diamond Rose Circle, SLC, UT 84116';
+    const address = tenant?.address || 'Salt Lake City, UT 84116';
     const businessName = tenant?.name || 'The Daily Dough';
 
     // Combine name and address for better map labeling

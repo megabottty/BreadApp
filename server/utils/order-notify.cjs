@@ -23,6 +23,10 @@ const escapeHtml = (value) => String(value ?? '')
   .replace(/"/g, '&quot;')
   .replace(/'/g, '&#39;');
 
+// The full pickup street address goes only to customers who ordered, never on
+// the public site. Set PICKUP_ADDRESS on the server (it's kept out of the code).
+const pickupAddress = () => String(process.env.PICKUP_ADDRESS || '').trim();
+
 const money = (n) => `$${(Number(n) || 0).toFixed(2)}`;
 
 const wantsSms = (pref) => pref === 'SMS' || pref === 'BOTH';
@@ -84,7 +88,9 @@ const sendCustomerConfirmation = async (order, { skipSms = false } = {}) => {
       order.customerPhone,
       `Hi ${name}, thanks for your order from The Daily Dough! Order #${order.id}` +
       (order.pickupDate ? ` for pickup ${order.pickupDate}` : '') +
-      `. ${paidLine} We'll text you when it's ready.`
+      `. ${paidLine}` +
+      (pickupAddress() ? ` Pickup is at ${pickupAddress()}.` : '') +
+      ` We'll text you when it's ready.`
     );
   }
 
@@ -98,6 +104,7 @@ const sendCustomerConfirmation = async (order, { skipSms = false } = {}) => {
           <p>Hi ${escapeHtml(name)},</p>
           <p>Your confirmation number is <strong>#${escapeHtml(order.id)}</strong>.</p>
           ${order.pickupDate ? `<p><strong>Pickup:</strong> ${escapeHtml(order.pickupDate)}</p>` : ''}
+          ${pickupAddress() ? `<p><strong>Pickup address:</strong> ${escapeHtml(pickupAddress())}</p>` : ''}
           ${itemsTableHtml(order.items)}
           <p style="margin-top: 16px;"><strong>Total:</strong> ${money(order.totalPrice)}</p>
           <p>${escapeHtml(paidLine)} We'll let you know as soon as it's ready.</p>
@@ -145,7 +152,9 @@ const sendSubscriptionWelcome = async (order, subs, firstDateLabel) => {
   await sendSms(
     order.customerPhone,
     `Hi ${order.customerName || 'there'}, it's Megan at The Daily Dough 🍞 Your weekly subscription for ${what} is confirmed ` +
-    `(order #${order.id}). First pickup: ${firstDateLabel}. I'll text you each Thursday to confirm or skip.`
+    `(order #${order.id}). First pickup: ${firstDateLabel}` +
+    (pickupAddress() ? ` at ${pickupAddress()}` : '') +
+    `. I'll text you each Thursday to confirm or skip.`
   );
 };
 
