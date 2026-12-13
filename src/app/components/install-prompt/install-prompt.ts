@@ -89,7 +89,7 @@ import { PwaService } from '../../services/pwa.service';
     }
 
     .btn-install {
-      background: #7D8F69;
+      background: #677656;
       color: white;
       border: none;
       padding: 0.5rem 1.25rem;
@@ -103,7 +103,7 @@ import { PwaService } from '../../services/pwa.service';
       background: #F8F7F2;
       padding: 0.5rem 1rem;
       border-radius: 20px;
-      border: 1px dashed #7D8F69;
+      border: 1px dashed #677656;
     }
 
     .instruction-text {

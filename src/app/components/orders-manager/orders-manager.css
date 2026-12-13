@@ -126,7 +126,7 @@
 
 .dot.pending { background: #E5E0D5; }
 .dot.ready { background: #D88569; }
-.dot.completed { background: #7D8F69; }
+.dot.completed { background: #677656; }
 
 .aggregation-list {
   display: flex;
@@ -315,12 +315,12 @@
 }
 
 .status-badge[data-status="COMPLETED"] {
-  background: #7D8F69;
+  background: #677656;
   color: white;
 }
 
 .subscription-highlight {
-  border-left: 4px solid #7D8F69;
+  border-left: 4px solid #677656;
   background: #F1F3EB;
 }
 
@@ -492,7 +492,7 @@
   font-size: 0.8rem;
   border-radius: 8px;
   border: none;
-  background: #7D8F69;
+  background: #677656;
   color: white;
   cursor: pointer;
   white-space: nowrap;
@@ -506,11 +506,11 @@
 }
 .btn-outline {
   background: transparent;
-  border: 1px solid #7D8F69;
-  color: #7D8F69;
+  border: 1px solid #677656;
+  color: #677656;
 }
 .btn-outline:hover {
-  background: #7D8F69;
+  background: #677656;
   color: white;
 }
 .btn-danger {

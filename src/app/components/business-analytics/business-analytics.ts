@@ -101,7 +101,7 @@ export class BusinessAnalyticsComponent implements AfterViewInit {
 
   public doughnutChartData: ChartData<'doughnut'> = {
     labels: [],
-    datasets: [{ data: [], backgroundColor: ['#006494', '#D88569', '#7D8F69', '#BA1A1A', '#FFB4A2'] }]
+    datasets: [{ data: [], backgroundColor: ['#006494', '#D88569', '#677656', '#BA1A1A', '#FFB4A2'] }]
   };
 
   public barChartData: ChartData<'bar'> = {

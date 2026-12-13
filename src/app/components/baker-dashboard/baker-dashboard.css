@@ -152,7 +152,7 @@ nav button.pos-nav-btn.active {
 }
 
 .btn-primary {
-  background: #7D8F69;
+  background: #677656;
   color: white;
   border: none;
   padding: 0.75rem 1.5rem;
@@ -177,7 +177,7 @@ nav button.pos-nav-btn.active {
 }
 
 .btn-toggle.active {
-  background: #7D8F69;
+  background: #677656;
   color: white;
 }
 
@@ -322,8 +322,8 @@ nav button.pos-nav-btn.active {
 
 .btn-outline {
   background: transparent;
-  border: 1px solid #7D8F69;
-  color: #7D8F69;
+  border: 1px solid #677656;
+  color: #677656;
   padding: 0.75rem 1.5rem;
   border-radius: 8px;
   font-weight: 600;
@@ -403,7 +403,7 @@ nav button.pos-nav-btn.active {
 
 .progress {
   height: 100%;
-  background: #7D8F69;
+  background: #677656;
   border-radius: 4px;
 }
 
@@ -415,7 +415,7 @@ nav button.pos-nav-btn.active {
 
 .replenishment-logic {
   background: #F8F7F2;
-  border: 1px dashed #7D8F69;
+  border: 1px dashed #677656;
 }
 
 .replenishment-logic h3 {
@@ -427,9 +427,9 @@ nav button.pos-nav-btn.active {
   padding: 0.5rem 1rem;
   font-size: 0.8rem;
   border-radius: 6px;
-  border: 1px solid #7D8F69;
+  border: 1px solid #677656;
   background: transparent;
-  color: #7D8F69;
+  color: #677656;
   font-weight: 600;
   cursor: pointer;
 }
@@ -535,12 +535,12 @@ nav button.pos-nav-btn.active {
 }
 
 .plan-card:hover {
-  border-color: #7D8F69;
+  border-color: #677656;
   box-shadow: 0 4px 12px rgba(125, 143, 105, 0.2);
 }
 
 .plan-card.selected {
-  border-color: #7D8F69;
+  border-color: #677656;
   border-width: 3px;
   background: linear-gradient(to bottom, rgba(125, 143, 105, 0.05), white);
 }
@@ -590,7 +590,7 @@ nav button.pos-nav-btn.active {
   position: absolute;
   top: 1rem;
   right: 1rem;
-  background: #7D8F69;
+  background: #677656;
   color: white;
   padding: 0.25rem 0.75rem;
   border-radius: 12px;
@@ -606,9 +606,9 @@ nav button.pos-nav-btn.active {
 
 .modal-actions .btn-outline {
   padding: 0.75rem 1.5rem;
-  border: 2px solid #7D8F69;
+  border: 2px solid #677656;
   background: white;
-  color: #7D8F69;
+  color: #677656;
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
@@ -616,13 +616,13 @@ nav button.pos-nav-btn.active {
 }
 
 .modal-actions .btn-outline:hover {
-  background: #7D8F69;
+  background: #677656;
   color: white;
 }
 
 .modal-actions .btn-primary {
   padding: 0.75rem 1.5rem;
-  background: #7D8F69;
+  background: #677656;
   color: white;
   border: none;
   border-radius: 8px;

@@ -77,7 +77,7 @@ h2 {
   margin-bottom: 2rem;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid #F0EDE5;
-  color: #7D8F69;
+  color: #677656;
   font-family: 'Serif', Georgia, serif;
 }
 
@@ -118,7 +118,7 @@ textarea {
 
 input:focus, select:focus {
   outline: none;
-  border-color: #7D8F69;
+  border-color: #677656;
   box-shadow: 0 0 0 3px rgba(125, 143, 105, 0.1);
 }
 
@@ -137,7 +137,7 @@ textarea {
 
 textarea:focus {
   outline: none;
-  border-color: #7D8F69;
+  border-color: #677656;
   box-shadow: 0 0 0 3px rgba(125, 143, 105, 0.1);
 }
 
@@ -180,7 +180,7 @@ textarea:focus {
 
 .upload-placeholder-mini:hover {
   background: #F8F7F2;
-  border-color: #7D8F69;
+  border-color: #677656;
   color: #5F6F52;
 }
 
@@ -248,7 +248,7 @@ textarea:focus {
 
 .upload-placeholder:hover {
   background: #F8F7F2;
-  border-color: #7D8F69;
+  border-color: #677656;
   color: #5F6F52;
 }
 
@@ -477,7 +477,7 @@ textarea:focus {
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: #7D8F69;
+  color: #677656;
   letter-spacing: 0.05em;
 }
 
@@ -706,7 +706,7 @@ textarea:focus {
 }
 
 .flavor-badge[data-flavor="SAVORY"] {
-  background: #7D8F69; /* Sage/savory color */
+  background: #677656; /* Sage/savory color */
 }
 
 .flavor-badge[data-flavor="PLAIN"] {
@@ -1540,15 +1540,15 @@ td {
   font-size: 0.8rem;
   border-radius: 8px;
   border: none;
-  background: #7D8F69;
+  background: #677656;
   color: white;
   cursor: pointer;
 }
 
 .btn-outline {
   background: transparent;
-  border: 1px solid #7D8F69;
-  color: #7D8F69;
+  border: 1px solid #677656;
+  color: #677656;
 }
 
 .btn-small:hover {
@@ -1556,12 +1556,12 @@ td {
 }
 
 .subscription-highlight {
-  border-left: 4px solid #7D8F69 !important;
+  border-left: 4px solid #677656 !important;
   background: #F1F3EB !important;
 }
 
 .subscription-highlight .type {
-  background: #7D8F69 !important;
+  background: #677656 !important;
   color: white !important;
 }
 

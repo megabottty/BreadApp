@@ -111,7 +111,7 @@ import { ToastService } from '../../services/toast.service';
     }
 
     .toast-action:hover {
-      color: var(--accent-sage, #7D8F69);
+      color: var(--accent-sage, #677656);
     }
 
     .toast-close {

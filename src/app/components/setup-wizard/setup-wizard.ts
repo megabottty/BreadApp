@@ -44,7 +44,7 @@ export class SetupWizardComponent implements AfterViewInit {
   businessType = signal<'BAKERY' | 'RETAIL' | 'RESTAURANT'>('BAKERY');
 
   // Step 2: Branding
-  primaryColor = signal('#7D8F69');
+  primaryColor = signal('#677656');
   secondaryColor = signal('#D88569');
 
   // Step 2: Oven

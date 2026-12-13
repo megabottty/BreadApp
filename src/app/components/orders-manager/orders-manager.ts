@@ -357,7 +357,7 @@ export class OrdersManagerComponent implements OnInit {
     const subject = 'Test notification from The Daily Dough';
     const html = `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #7D8F69;">Test notification</h2>
+        <h2 style="color: #677656;">Test notification</h2>
         <p>Your Daily Dough notifications are configured and working.</p>
       </div>
     `;

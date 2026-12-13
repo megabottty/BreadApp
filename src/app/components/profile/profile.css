@@ -44,7 +44,7 @@ h1 {
 
 h2 {
   font-family: 'Serif', Georgia, serif;
-  color: #7D8F69;
+  color: #677656;
   margin-top: 0;
   border-bottom: 1px solid #F0EDE5;
   padding-bottom: 1rem;
@@ -161,7 +161,7 @@ h2 {
 
 .item-qty {
   font-weight: 700;
-  color: #7D8F69;
+  color: #677656;
   min-width: 2rem;
 }
 
@@ -192,7 +192,7 @@ h2 {
 
 .review-status-tag {
   font-size: 0.75rem;
-  color: #7D8F69;
+  color: #677656;
   font-weight: 600;
   background: #F1F3EB;
   padding: 2px 8px;
@@ -258,7 +258,7 @@ h2 {
 }
 
 .status-badge[data-status="COMPLETED"] {
-  background: #7D8F69;
+  background: #677656;
   color: white;
 }
 
@@ -327,8 +327,8 @@ textarea {
 
 .btn-outline {
   background: transparent;
-  border: 1px solid #7D8F69;
-  color: #7D8F69;
+  border: 1px solid #677656;
+  color: #677656;
   padding: 0.5rem 1rem;
   border-radius: 8px;
   cursor: pointer;
@@ -373,7 +373,7 @@ textarea {
 }
 
 .progress-fill.bread {
-  background: #7D8F69;
+  background: #677656;
 }
 
 .progress-text {
@@ -390,7 +390,7 @@ textarea {
 }
 
 .btn-claim {
-  background: #7D8F69;
+  background: #677656;
   color: white;
   border: none;
   padding: 0.3rem 0.8rem;
@@ -421,7 +421,7 @@ textarea {
 
 .header-with-action h3 {
   margin: 0;
-  color: #7D8F69;
+  color: #677656;
   font-family: 'Serif', Georgia, serif;
 }
 
@@ -447,7 +447,7 @@ textarea {
   border-radius: 12px;
   padding: 1.25rem;
   margin-bottom: 1rem;
-  border-left: 4px solid #7D8F69;
+  border-left: 4px solid #677656;
   box-shadow: 0 4px 12px rgba(125, 143, 105, 0.05);
 }
 
@@ -503,7 +503,7 @@ textarea {
   border-radius: 6px;
   border: 1px solid #DDE3D5;
   background: white;
-  color: #7D8F69;
+  color: #677656;
   cursor: pointer;
   font-weight: 600;
   transition: all 0.2s;
@@ -514,7 +514,7 @@ textarea {
 }
 
 .btn-small.btn-primary {
-  background: #7D8F69;
+  background: #677656;
   color: white;
   border: none;
 }
@@ -539,7 +539,7 @@ textarea {
 }
 
 .btn-primary {
-  background: #7D8F69;
+  background: #677656;
   color: white;
   border: none;
   padding: 0.75rem 1.5rem;

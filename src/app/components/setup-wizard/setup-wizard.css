@@ -185,7 +185,7 @@ input[type="color"] {
 }
 
 .plan-card.selected {
-  border-color: #7D8F69;
+  border-color: #677656;
   background: #FDFDFB;
 }
 
@@ -197,7 +197,7 @@ input[type="color"] {
 .plan-header .price {
   font-size: 1.25rem;
   font-weight: 800;
-  color: #7D8F69;
+  color: #677656;
 }
 
 .plan-card ul {

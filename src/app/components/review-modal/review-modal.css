@@ -149,7 +149,7 @@ textarea {
 
 textarea:focus {
   outline: none;
-  border-color: #7D8F69;
+  border-color: #677656;
   box-shadow: 0 0 0 3px rgba(125, 143, 105, 0.1);
 }
 
@@ -171,7 +171,7 @@ textarea:focus {
 
 .btn-submit {
   flex: 2;
-  background: #7D8F69;
+  background: #677656;
   color: white;
   border: none;
   padding: 1rem;

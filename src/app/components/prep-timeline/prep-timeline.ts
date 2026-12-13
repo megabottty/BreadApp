@@ -404,7 +404,7 @@ interface PrepScheduleItem {
     .day-starter-total {
       margin-top: 1rem;
       padding: 1rem;
-      background: linear-gradient(135deg, #7D8F69 0%, #5F6F52 100%);
+      background: linear-gradient(135deg, #677656 0%, #5F6F52 100%);
       border-radius: 8px;
       display: flex;
       align-items: center;

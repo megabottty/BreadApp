@@ -101,7 +101,7 @@ input {
 
 input:focus {
   outline: none;
-  border-color: #7D8F69;
+  border-color: #677656;
   box-shadow: 0 0 0 3px rgba(125, 143, 105, 0.1);
 }
 
@@ -150,7 +150,7 @@ input:focus {
 }
 
 .success-text {
-  color: #7D8F69;
+  color: #677656;
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -161,7 +161,7 @@ input:focus {
 
 .btn-register {
   width: 100%;
-  background: #7D8F69; /* Sage Green */
+  background: #677656; /* Sage Green */
   color: white;
   border: none;
   padding: 1.25rem;
@@ -247,7 +247,7 @@ footer a:hover {
   padding: 1.5rem;
   background: #F8F9F3;
   border-radius: 16px;
-  border: 1px dashed #7D8F69;
+  border: 1px dashed #677656;
 }
 
 .slug-input-wrapper {

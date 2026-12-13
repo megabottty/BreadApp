@@ -101,7 +101,7 @@ input {
 
 input:focus {
   outline: none;
-  border-color: #7D8F69;
+  border-color: #677656;
   box-shadow: 0 0 0 3px rgba(125, 143, 105, 0.1);
 }
 
@@ -157,7 +157,7 @@ footer {
 }
 
 footer a {
-  color: #7D8F69;
+  color: #677656;
   text-decoration: none;
   font-weight: 600;
 }

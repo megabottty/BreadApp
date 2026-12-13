@@ -121,7 +121,7 @@ h1 {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.8rem;
-  color: #7D8F69;
+  color: #677656;
   cursor: pointer;
   background: #F1F3EB;
   padding: 0.4rem 0.8rem;
@@ -130,7 +130,7 @@ h1 {
 }
 
 .subscription-toggle input {
-  accent-color: #7D8F69;
+  accent-color: #677656;
 }
 
 .subscription-badge {
@@ -331,7 +331,7 @@ h1 {
 
 .price {
   font-weight: 600;
-  color: #7D8F69;
+  color: #677656;
 }
 
 .btn-remove {
@@ -400,7 +400,7 @@ h1 {
 }
 
 .btn-primary {
-  background: #7D8F69;
+  background: #677656;
   color: white;
   border: none;
   padding: 1rem 2rem;
@@ -472,7 +472,7 @@ h1 {
 
 .notes-textarea:focus {
   outline: none;
-  border-color: #7D8F69;
+  border-color: #677656;
   box-shadow: 0 0 0 3px rgba(125, 143, 105, 0.1);
 }
 
@@ -503,9 +503,9 @@ h1 {
 }
 
 .toggle-group button.active {
-  background: #7D8F69;
+  background: #677656;
   color: white;
-  border-color: #7D8F69;
+  border-color: #677656;
 }
 
 .form-group {
@@ -544,8 +544,8 @@ h1 {
   line-height: 1.3;
   /* Keep a visible chevron so this clearly reads as a dropdown. */
   background-image:
-    linear-gradient(45deg, transparent 50%, #7D8F69 50%),
-    linear-gradient(135deg, #7D8F69 50%, transparent 50%),
+    linear-gradient(45deg, transparent 50%, #677656 50%),
+    linear-gradient(135deg, #677656 50%, transparent 50%),
     linear-gradient(to right, #E0DCCF, #E0DCCF);
   background-position:
     calc(100% - 18px) calc(50% - 2px),
@@ -560,7 +560,7 @@ h1 {
 
 .form-group select:focus {
   outline: none;
-  border-color: #7D8F69;
+  border-color: #677656;
   box-shadow: 0 0 0 3px rgba(125, 143, 105, 0.12);
 }
 
@@ -603,7 +603,7 @@ h1 {
   padding: 1rem;
   background: #F1F3EB;
   border-radius: 12px;
-  border-left: 4px solid #7D8F69;
+  border-left: 4px solid #677656;
 }
 
 .lead-time-notice p {
@@ -664,11 +664,11 @@ label.checkbox-label {
 }
 
 label.checkbox-label:hover {
-  border-color: #7D8F69;
+  border-color: #677656;
 }
 
 label.checkbox-label:has(input:checked) {
-  border-color: #7D8F69;
+  border-color: #677656;
   background: #F1F3EB;
 }
 
@@ -681,7 +681,7 @@ label.checkbox-label:has(input:checked) {
   padding: 0;
   border: 0;
   border-radius: 0;
-  accent-color: #7D8F69;
+  accent-color: #677656;
   flex-shrink: 0;
 }
 
@@ -782,7 +782,7 @@ label.checkbox-label:has(input:checked) {
   background: #F1F3EB;
   padding: 0.75rem 1rem;
   border-radius: 10px;
-  border: 1px dashed #7D8F69;
+  border: 1px dashed #677656;
 }
 
 .promo-info {
@@ -808,7 +808,7 @@ label.checkbox-label:has(input:checked) {
   font-size: 0.75rem;
   border-radius: 8px;
   border: none;
-  background: #7D8F69;
+  background: #677656;
   color: white;
   cursor: pointer;
 }
@@ -834,7 +834,7 @@ label.checkbox-label:has(input:checked) {
   height: 28px;
   margin-right: 0.5rem;
   border-radius: 50%;
-  background: #7D8F69;
+  background: #677656;
   color: #fff;
   font-size: 0.9rem;
   font-weight: 700;
@@ -895,7 +895,7 @@ label.checkbox-label:has(input:checked) {
 }
 
 .payment-choice.selected {
-  border-color: #7D8F69;
+  border-color: #677656;
   background: #F1F3EB;
 }
 
@@ -905,7 +905,7 @@ label.checkbox-label:has(input:checked) {
   height: 18px;
   min-width: 0;
   min-height: 0;
-  accent-color: #7D8F69;
+  accent-color: #677656;
   flex-shrink: 0;
 }
 
@@ -1152,8 +1152,8 @@ label.checkbox-label:has(input:checked) {
 }
 
 .date-chip.selected {
-  background: #7D8F69;
-  border-color: #7D8F69;
+  background: #677656;
+  border-color: #677656;
   color: #fff;
 }
 
@@ -1191,7 +1191,7 @@ label.checkbox-label:has(input:checked) {
 }
 
 .pill-toggle.on {
-  border-color: #7D8F69;
+  border-color: #677656;
   background: #F1F3EB;
   color: #5F6F52;
 }

@@ -202,7 +202,7 @@
 }
 
 .find-me-actions .btn-primary {
-  background: var(--accent-sage, #7D8F69);
+  background: var(--accent-sage, #677656);
   color: #fff;
 }
 
@@ -211,7 +211,7 @@
 }
 
 .find-me-actions .btn-outline {
-  border: 1.5px solid var(--accent-sage, #7D8F69);
+  border: 1.5px solid var(--accent-sage, #677656);
   color: var(--accent-sage-dark, #5F6F52);
   background: transparent;
 }

@@ -284,6 +284,7 @@ app.use(express.static(distPath, {
 // the render costs ~1s of server time, which was most of mobile TTFB. Writes
 // under /api/orders invalidate the cache so admins see their edits immediately.
 const ssrCache = require('./utils/ssr-cache.cjs');
+const { allowInlineScripts } = require('./utils/csp-inline.cjs');
 // Keep in step with trustProxyHeaders in src/server.ts.
 const SSR_TRUSTED_PROXY_HEADERS = new Set(['x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-for', 'x-forwarded-port']);
 let angularRenderPromise = null;
@@ -314,6 +315,7 @@ app.get(['/front', '/b/:slug'], async (req, res, next) => {
   const cached = ssrCache.get(cacheKey);
   if (cached) {
     res.setHeader('X-SSR-Cache', 'HIT');
+    allowInlineScripts(res, cached);
     return res.status(200).send(cached);
   }
 
@@ -331,6 +333,7 @@ app.get(['/front', '/b/:slug'], async (req, res, next) => {
     // caching that would serve the empty page to every visitor until the next deploy.
     if (result.status === 200 && result.html.includes('ng-server-context="ssr"')) ssrCache.set(cacheKey, result.html);
     res.setHeader('X-SSR-Cache', 'MISS');
+    allowInlineScripts(res, result.html);
     res.status(result.status).send(result.html);
   } catch (err) {
     console.error('[SSR] Render failed, falling back to CSR:', err.message);

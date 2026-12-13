@@ -3,8 +3,8 @@
     <div class="storefront-header">
       <h1>Our Daily Bakes</h1>
       <div class="storefront-header-actions">
-        <button class="btn-hint" (click)="showHint()" aria-label="Show help information">💡 Help</button>
-        <button class="btn-info-circle" (click)="showSubscriptionInfo.set(true)" title="How Subscriptions Work" aria-label="How Subscriptions Work">
+        <button class="btn-hint" (click)="showHint()" >💡 Help</button>
+        <button class="btn-info-circle" (click)="showSubscriptionInfo.set(true)" title="How Subscriptions Work">
           How Subscriptions Work 🔄
         </button>
       </div>
@@ -68,7 +68,6 @@
           [class.product-card-clickable]="true"
           tabindex="0"
           role="button"
-          [attr.aria-label]="'View details for ' + product.name"
           (click)="onProductCardClick(product, $event)"
           (keydown.enter)="openProductDetails(product)"
           (keydown.space)="openProductDetails(product); $event.preventDefault()">
@@ -90,6 +89,7 @@
                     <img
                       [ngSrc]="getImageUrl(img, 800, 'jpg')"
                       [attr.srcset]="getImageSrcSet(img) || null"
+                      (error)="onCardImageError($event)"
                       [alt]="product.name"
                       class="main-image"
                       [priority]="productIndex === 0 && imgIndex === 0"
@@ -117,6 +117,7 @@
                 <img
                   [ngSrc]="getImageUrl(product.imageUrl, 800, 'jpg')"
                   [attr.srcset]="getImageSrcSet(product.imageUrl) || null"
+                      (error)="onCardImageError($event)"
                   [alt]="product.name"
                   class="main-image"
                   [priority]="productIndex === 0"
@@ -255,7 +256,7 @@
                     <button class="btn-review" (click)="openReviewModal(product)" [attr.aria-label]="'Leave a review for ' + product.name">★</button>
                   }
                 }
-                <button class="btn-add" (click)="addToCart(product)" [attr.aria-label]="'Add ' + product.name + ' to shopping bag'">Add to Bag</button>
+                <button class="btn-add" (click)="addToCart(product)" [attr.aria-label]="'Add to Bag: ' + product.name">Add to Bag</button>
               </div>
             </div>
           </div>
@@ -267,7 +268,6 @@
             [class.product-card-clickable]="true"
             tabindex="0"
             role="button"
-            [attr.aria-label]="'View details for ' + product.name"
             (click)="onProductCardClick(product, $event)"
             (keydown.enter)="openProductDetails(product)"
             (keydown.space)="openProductDetails(product); $event.preventDefault()">
@@ -289,6 +289,7 @@
                       <img
                         [ngSrc]="getImageUrl(img, 800, 'jpg')"
                         [attr.srcset]="getImageSrcSet(img) || null"
+                      (error)="onCardImageError($event)"
                         [alt]="product.name"
                         class="main-image"
                         [priority]="productIndex === 0 && imgIndex === 0"
@@ -316,6 +317,7 @@
                   <img
                     [ngSrc]="getImageUrl(product.imageUrl, 800, 'jpg')"
                     [attr.srcset]="getImageSrcSet(product.imageUrl) || null"
+                      (error)="onCardImageError($event)"
                     [alt]="product.name"
                     class="main-image"
                     [priority]="productIndex === 0"
@@ -454,7 +456,7 @@
                       <button class="btn-review" (click)="openReviewModal(product)" [attr.aria-label]="'Leave a review for ' + product.name">★</button>
                     }
                   }
-                  <button class="btn-add" (click)="addToCart(product)" [attr.aria-label]="'Add ' + product.name + ' to shopping bag'">Add to Bag</button>
+                  <button class="btn-add" (click)="addToCart(product)" [attr.aria-label]="'Add to Bag: ' + product.name">Add to Bag</button>
                 </div>
               </div>
             </div>

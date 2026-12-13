@@ -156,15 +156,17 @@ h1 {
 }
 
 .category-filters button.active, .flavor-filters button.active {
-  background: var(--accent-sage);
+  /* Small white text needs 4.5:1 contrast: these are the brand sage and
+     terracotta, darkened just enough to get there. */
+  background: #677656;
   color: white;
-  border-color: var(--accent-sage);
+  border-color: #677656;
   box-shadow: 0 4px 12px var(--shadow-color);
 }
 
 .flavor-filters button.active {
-  background: var(--accent-terracotta); /* Terracotta for flavor active */
-  border-color: var(--accent-terracotta);
+  background: #A46550; /* Terracotta, darkened for readable white text */
+  border-color: #A46550;
 }
 
 .product-grid {
@@ -275,9 +277,9 @@ h1 {
 }
 
 .category-badge.experimental {
-  background: var(--accent-terracotta);
+  background: #A46550; /* Terracotta, darkened for readable white text */
   color: white;
-  border-color: var(--accent-terracotta);
+  border-color: #A46550;
   box-shadow: 0 4px 10px rgba(216, 133, 105, 0.3);
 }
 
@@ -296,15 +298,15 @@ h1 {
 }
 
 .flavor-badge[data-flavor="SWEET"] {
-  background: #E9B384; /* Warm honey/sweet color */
+  background: #8E6D51; /* Warm honey, deep enough for white text */
 }
 
 .flavor-badge[data-flavor="SAVORY"] {
-  background: #7D8F69; /* Sage/savory color */
+  background: #677656; /* Sage, darkened for readable white text */
 }
 
 .flavor-badge[data-flavor="PLAIN"] {
-  background: #A9B388; /* Soft green/plain color */
+  background: #71785B; /* Soft olive, darkened for readable white text */
 }
 
 .top-rated-badge {
@@ -312,7 +314,7 @@ h1 {
   top: 1rem;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--accent-terracotta); /* Terracotta */
+  background: #A46550; /* Terracotta, darkened for readable white text */
   color: white;
   padding: 0.3rem 0.8rem;
   border-radius: 20px;
@@ -786,7 +788,7 @@ h1 {
 .btn-info-circle {
   background: var(--btn-secondary);
   border: 1px solid var(--btn-secondary-border);
-  color: var(--accent-sage);
+  color: var(--accent-sage-dark);
   padding: 0.4rem 1rem;
   border-radius: 20px;
   font-size: 0.85rem;

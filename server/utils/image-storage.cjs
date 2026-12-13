@@ -10,6 +10,12 @@ const MAX_IMAGE_WIDTH = 800;
 // A second, smaller rendition for phones (served via srcset as "<name>-400.webp").
 const SMALL_IMAGE_WIDTH = 400;
 const SMALL_SUFFIX = `-${SMALL_IMAGE_WIDTH}`;
+// Storefront cards show photos in a 16:10 box (object-fit: cover, centered),
+// and most photos are tall phone shots, so a plain resize still sends a lot of
+// image that gets cropped away. These are pre-cropped the same way the card
+// crops them: "<name>-card-400.webp" and "<name>-card-800.webp" (for 2x screens).
+const CARD_SIZES = [{ width: 400, height: 250 }, { width: 800, height: 500 }];
+const CARD_QUALITY = 70;
 const WEBP_QUALITY = 75;
 
 let sharp = null;
@@ -77,6 +83,15 @@ async function uploadInlineImage(supabase, dataUrl, { tenantId = 'shared' } = {}
     }
   }
 
+  if (extension === 'webp') {
+    for (const variant of await makeCardVariants(buffer)) {
+      const { error: cardError } = await supabase.storage
+        .from(BUCKET)
+        .upload(cardVariantPath(filename, variant.width), variant.buffer, { contentType, cacheControl: '31536000', upsert: true });
+      if (cardError) console.warn('[Image Storage] Card variant upload failed:', cardError.message);
+    }
+  }
+
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(filename);
   return data.publicUrl;
 }
@@ -96,6 +111,32 @@ async function makeSmallVariant(buffer) {
     console.warn('[Image Storage] Small variant failed:', e.message);
     return null;
   }
+}
+
+/**
+ * The card-shaped renditions ([{ width, buffer }]), center-cropped to 16:10 like
+ * the storefront card. Empty if sharp is unavailable or the image can't be decoded.
+ */
+async function makeCardVariants(buffer) {
+  if (!sharp) return [];
+  const variants = [];
+  for (const { width, height } of CARD_SIZES) {
+    try {
+      const out = await sharp(buffer)
+        .resize({ width, height, fit: 'cover', position: 'centre', withoutEnlargement: true })
+        .webp({ quality: CARD_QUALITY })
+        .toBuffer();
+      variants.push({ width, buffer: out });
+    } catch (e) {
+      console.warn('[Image Storage] Card variant failed:', e.message);
+    }
+  }
+  return variants;
+}
+
+/** "<path>/<name>.webp" -> "<path>/<name>-card-<width>.webp" */
+function cardVariantPath(filename, width) {
+  return filename.replace(/\.webp$/i, `-card-${width}.webp`);
 }
 
 /** "<path>/<name>.webp" -> "<path>/<name>-400.webp" */
@@ -123,4 +164,4 @@ async function externalizeRecipeImages(supabase, recipe, { tenantId } = {}) {
   return result;
 }
 
-module.exports = { uploadInlineImage, externalizeRecipeImages, optimizeImageBuffer, makeSmallVariant, smallVariantPath, BUCKET, SMALL_SUFFIX };
+module.exports = { uploadInlineImage, externalizeRecipeImages, optimizeImageBuffer, makeSmallVariant, smallVariantPath, makeCardVariants, cardVariantPath, CARD_SIZES, BUCKET, SMALL_SUFFIX };

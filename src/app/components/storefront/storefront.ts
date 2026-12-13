@@ -233,10 +233,12 @@ export class StorefrontComponent implements OnInit {
 
   getImageSrcSet(url?: string | null): string {
     if (!url) return '';
-    // Photos uploaded to our storage are stored at 800px with a 400px sibling
-    // named "<name>-400.webp" (see server/utils/image-storage.cjs).
+    // Photos in our storage have card-shaped (16:10, center-cropped) siblings
+    // "<name>-card-400.webp" and "<name>-card-800.webp" (see
+    // server/utils/image-storage.cjs). If one is missing, onCardImageError
+    // falls back to the full photo in src.
     if (this.isStoredWebp(url)) {
-      return `${url.replace(/\.webp$/i, '-400.webp')} 400w, ${url} 800w`;
+      return `${url.replace(/\.webp$/i, '-card-400.webp')} 400w, ${url.replace(/\.webp$/i, '-card-800.webp')} 800w`;
     }
     if (!this.isUnsplashImage(url)) return '';
     return [
@@ -244,6 +246,12 @@ export class StorefrontComponent implements OnInit {
       `${this.getImageUrl(url, 800)} 800w`,
       `${this.getImageUrl(url, 1200)} 1200w`
     ].join(', ');
+  }
+
+  /** A srcset candidate failed to load: drop srcset so the browser uses src. */
+  onCardImageError(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    if (img?.hasAttribute('srcset')) img.removeAttribute('srcset');
   }
 
   private isStoredWebp(url: string): boolean {

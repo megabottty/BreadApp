@@ -59,7 +59,7 @@ import { ModalService } from '../../services/modal.service';
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
     }
 
-    .modal-content[data-type="success"] { border-left-color: #7D8F69; }
+    .modal-content[data-type="success"] { border-left-color: #677656; }
     .modal-content[data-type="warning"] { border-left-color: #E9B384; }
     .modal-content[data-type="error"] { border-left-color: var(--accent-terracotta); }
     .modal-content[data-type="info"] { border-left-color: var(--accent-sage); }

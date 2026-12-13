@@ -271,7 +271,7 @@ tr:last-child td {
 
 .usage-badge {
   background: #F1F3EB;
-  color: #7D8F69;
+  color: #677656;
   padding: 0.2rem 0.6rem;
   border-radius: 6px;
   font-size: 0.75rem;
@@ -288,7 +288,7 @@ tr:last-child td {
 }
 
 .status-dot.active {
-  background: #7D8F69;
+  background: #677656;
 }
 
 .btn-icon {
@@ -349,7 +349,7 @@ tr:last-child td {
 .btn-send-promo {
   background: var(--card-bg, #fff);
   color: var(--accent-sage-dark, #5F6F52);
-  border: 1.5px solid var(--accent-sage, #7D8F69);
+  border: 1.5px solid var(--accent-sage, #677656);
   border-radius: 8px;
   padding: 0.35rem 0.75rem;
   font-size: 0.8rem;
@@ -366,7 +366,7 @@ tr:last-child td {
 .send-promo-form {
   margin-top: 1.25rem;
   padding: 1rem 1.25rem;
-  border: 1px dashed var(--accent-sage, #7D8F69);
+  border: 1px dashed var(--accent-sage, #677656);
   border-radius: 12px;
   background: #FAFBF7;
 }

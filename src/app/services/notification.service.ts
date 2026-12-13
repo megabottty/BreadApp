@@ -94,7 +94,7 @@ export class NotificationService {
     const emailSubject = `Order confirmation #${orderId}`;
     const emailHtml = `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #7D8F69;">Thanks for your order!</h2>
+        <h2 style="color: #677656;">Thanks for your order!</h2>
         <p>Hi ${customerName},</p>
         <p>We received your order. Your confirmation number is <strong>#${orderId}</strong>.</p>
         <p>We'll let you know as soon as it's ready.</p>
@@ -114,7 +114,7 @@ export class NotificationService {
     const emailSubject = 'Your order is ready for pickup';
     const emailHtml = `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #7D8F69;">Your order is ready!</h2>
+        <h2 style="color: #677656;">Your order is ready!</h2>
         <p>Hi ${customerName},</p>
         <p>Your Daily Dough order is fresh out of the oven and ready for pickup.</p>
       </div>
@@ -134,7 +134,7 @@ export class NotificationService {
     const emailSubject = 'Your order is out for delivery';
     const emailHtml = `
       <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
-        <h2 style="color: #7D8F69;">On its way!</h2>
+        <h2 style="color: #677656;">On its way!</h2>
         <p>Hi ${customerName},</p>
         <p>Your Daily Dough order is out for delivery.${trackingUrl ? ` Track it here: <a href="${trackingUrl}">${trackingUrl}</a>` : ''}</p>
       </div>
