@@ -1,0 +1,207 @@
+#!/usr/bin/env node
+/**
+ * Adds new products to the menu from a batch recipe.
+ *
+ * Every recipe in the app is ONE item (the ledger, prep timeline, shopping
+ * list and nutrition all multiply by quantity), so each batch below is divided
+ * by its yield before saving. Ingredient prices come from the bakery's pantry
+ * (bakery_ingredient_costs) when it has the ingredient; nutrition comes from
+ * the pantry, else the per-100g values listed here.
+ *
+ * Photos are uploaded through utils/image-storage.cjs, which also makes the
+ * phone-sized and card-cropped renditions.
+ *
+ * Products whose name already exists for the bakery are skipped, so it's safe
+ * to re-run after adding the next product to PRODUCTS.
+ *
+ * Usage: node server/scripts/add-menu-items.cjs [--dry-run] [--only "Name"]
+ */
+require('dotenv').config({ quiet: true });
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { createClient } = require('@supabase/supabase-js');
+const { uploadInlineImage } = require('../utils/image-storage.cjs');
+
+const TENANT_SLUG = 'thedailydough';
+
+/** Same price for every cookie: 1 for $3, 6 for $12, 12 for $22. */
+const COOKIE_PACKS = [
+  { id: '1-pack', label: 'Single', size: 1, price: 3 },
+  { id: '6-pack', label: '6 Pack', size: 6, price: 12 },
+  { id: '12-pack', label: '12 Pack', size: 12, price: 22 }
+];
+
+/** Per-100g nutrition for ingredients the pantry has no nutrition for. */
+const NUTRITION = {
+  'Bread Flour': { caloriesPer100g: 364, proteinPer100g: 12, carbsPer100g: 76, fatPer100g: 1.5 },
+  // 100% hydration starter: half flour, half water.
+  'Starter': { caloriesPer100g: 182, proteinPer100g: 6, carbsPer100g: 38, fatPer100g: 0.75 },
+  'Salt': { caloriesPer100g: 0, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 0 },
+  'Baking Soda': { caloriesPer100g: 0, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 0 },
+  'Cinnamon': { caloriesPer100g: 247, proteinPer100g: 4, carbsPer100g: 81, fatPer100g: 1.2 },
+  'Butter': { caloriesPer100g: 717, proteinPer100g: 0.9, carbsPer100g: 0.1, fatPer100g: 81 },
+  'Sugar': { caloriesPer100g: 387, proteinPer100g: 0, carbsPer100g: 100, fatPer100g: 0 },
+  // Turbinado: essentially sucrose, same as granulated.
+  'Sugar in the raw': { caloriesPer100g: 387, proteinPer100g: 0, carbsPer100g: 100, fatPer100g: 0 },
+  'Brown Sugar': { caloriesPer100g: 380, proteinPer100g: 0, carbsPer100g: 98, fatPer100g: 0 },
+  'Egg': { caloriesPer100g: 155, proteinPer100g: 13, carbsPer100g: 1.1, fatPer100g: 11 },
+  'Vanilla Extract': { caloriesPer100g: 288, proteinPer100g: 0, carbsPer100g: 13, fatPer100g: 0.1 }
+};
+
+/**
+ * batch: [name, grams for the whole batch, type]. type defaults to INCLUSION;
+ * FLOUR / SALT / LEVAIN / WATER feed baker's math.
+ * perItemExtras: grams added to ONE item after dividing (e.g. coating that
+ * actually sticks, when the batch makes more coating than gets used).
+ */
+const PRODUCTS = [
+  {
+    name: 'Snickerdoodle',
+    category: 'COOKIE',
+    flavorProfile: 'SWEET',
+    description: 'Chewy sourdough snickerdoodles made with my active starter, turbinado and brown sugar, then rolled in cinnamon sugar. Crackly on the outside, soft in the middle — and best after they\'ve set for a couple of hours, if you can wait that long.',
+    batchYield: 13,
+    batch: [
+      ['Bread Flour', 345, 'FLOUR'],
+      ['Baking Soda', 6],
+      ['Salt', 4, 'SALT'],
+      ['Cinnamon', 4],
+      ['Butter', 226],
+      ['Sugar in the raw', 180],
+      ['Brown Sugar', 80],
+      ['Egg', 50],
+      ['Starter', 120, 'LEVAIN'],
+      ['Vanilla Extract', 10]
+    ],
+    // ~4g of the 150g sugar + 6g cinnamon coating sticks to each cookie.
+    perItemExtras: [
+      ['Sugar', 3.85],
+      ['Cinnamon', 0.15]
+    ],
+    itemWeightGrams: 65,
+    prepMinutes: 180, // mix, freeze 30 min, fridge 2 h
+    bakeMinutes: 15,
+    packs: COOKIE_PACKS,
+    photo: '~/Desktop/signal-2026-12-13-14-04-28-248.jpg'
+  }
+];
+
+const dryRun = process.argv.includes('--dry-run');
+const onlyIndex = process.argv.indexOf('--only');
+const only = onlyIndex > -1 ? process.argv[onlyIndex + 1] : null;
+
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
+if (!supabaseUrl || !supabaseKey) {
+  console.error('Missing SUPABASE_URL / SUPABASE_SERVICE_KEY in environment.');
+  process.exit(1);
+}
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+const round1 = (n) => Math.round(n * 10) / 10;
+const norm = (s) => String(s || '').trim().toLowerCase();
+const expandHome = (p) => (p.startsWith('~/') ? path.join(os.homedir(), p.slice(2)) : p);
+
+function buildIngredients(product, pantry) {
+  const grams = new Map();
+  const types = new Map();
+  for (const [name, batchGrams, type] of product.batch) {
+    grams.set(name, (grams.get(name) || 0) + batchGrams / product.batchYield);
+    types.set(name, type || 'INCLUSION');
+  }
+  for (const [name, itemGrams, type] of product.perItemExtras || []) {
+    grams.set(name, (grams.get(name) || 0) + itemGrams);
+    if (!types.has(name)) types.set(name, type || 'INCLUSION');
+  }
+
+  const missingNutrition = [];
+  const missingPrice = [];
+  const ingredients = [...grams.entries()].map(([name, weight]) => {
+    const live = pantry.filter((p) => !p.is_archived);
+    const row = live.find((p) => p.name === name) || live.find((p) => norm(p.name) === norm(name));
+    const nutrition = (row && row.nutrition) || NUTRITION[name];
+    if (!nutrition) missingNutrition.push(name);
+    const bulkPrice = row && Number(row.bulk_price) > 0 ? Number(row.bulk_price) : undefined;
+    const bulkWeight = row && Number(row.bulk_weight) > 0 ? Number(row.bulk_weight) : undefined;
+    if (!bulkPrice || !bulkWeight) missingPrice.push(name);
+    const ing = { name: row ? row.name : name, type: types.get(name), weight: round1(weight), amount: round1(weight), unit: 'g' };
+    if (nutrition) ing.nutrition = nutrition;
+    if (bulkPrice && bulkWeight) Object.assign(ing, { bulkPrice, bulkWeight });
+    return ing;
+  });
+  return { ingredients, missingNutrition, missingPrice };
+}
+
+async function main() {
+  const { data: tenant, error: tenantError } = await supabase.from('bakery_tenants').select('id').eq('slug', TENANT_SLUG).single();
+  if (tenantError || !tenant) throw new Error(`Bakery "${TENANT_SLUG}" not found`);
+
+  const [{ data: pantry, error: pantryError }, { data: existing, error: existingError }] = await Promise.all([
+    supabase.from('bakery_ingredient_costs').select('name, bulk_price, bulk_weight, nutrition, is_archived').eq('tenant_id', tenant.id),
+    supabase.from('bakery_recipes').select('name').eq('tenant_id', tenant.id)
+  ]);
+  if (pantryError) throw new Error(pantryError.message);
+  if (existingError) throw new Error(existingError.message);
+  const existingNames = new Set(existing.map((r) => norm(r.name)));
+
+  for (const product of PRODUCTS) {
+    if (only && norm(only) !== norm(product.name)) continue;
+    if (existingNames.has(norm(product.name))) {
+      console.log(`- ${product.name}: already on the menu, skipped`);
+      continue;
+    }
+
+    const { ingredients, missingNutrition, missingPrice } = buildIngredients(product, pantry);
+    const dough = ingredients.reduce((sum, i) => sum + i.weight, 0);
+    const cost = ingredients.reduce((sum, i) => sum + (i.bulkPrice ? (i.bulkPrice / i.bulkWeight) * i.weight : 0), 0);
+    console.log(`+ ${product.name} (${product.category}) — ${round1(dough)}g per item, ingredient cost ~$${cost.toFixed(2)}`);
+    ingredients.forEach((i) => console.log(`    ${i.name}: ${i.weight}g`));
+    console.log(`    packs: ${product.packs.map((p) => `${p.label} $${p.price}`).join(', ')}`);
+    if (missingPrice.length) console.log(`    no pantry price yet: ${missingPrice.join(', ')}`);
+    if (missingNutrition.length) console.log(`    NO NUTRITION: ${missingNutrition.join(', ')}`);
+
+    let images = [];
+    if (product.photo) {
+      const photoPath = expandHome(product.photo);
+      if (!fs.existsSync(photoPath)) throw new Error(`Photo not found: ${photoPath}`);
+      if (!dryRun) {
+        const ext = path.extname(photoPath).slice(1).toLowerCase().replace('jpg', 'jpeg');
+        const dataUrl = `data:image/${ext};base64,${fs.readFileSync(photoPath).toString('base64')}`;
+        const url = await uploadInlineImage(supabase, dataUrl, { tenantId: tenant.id });
+        if (!url || url.startsWith('data:')) throw new Error(`Photo upload failed for ${product.name}`);
+        images = [url];
+        console.log(`    photo: ${url}`);
+      }
+    }
+
+    if (dryRun) continue;
+    const row = {
+      tenant_id: tenant.id,
+      name: product.name,
+      category: product.category,
+      price: Math.min(...product.packs.map((p) => p.price)),
+      description: product.description,
+      flavor_profile: product.flavorProfile || null,
+      ingredients,
+      images,
+      prep_time_minutes: product.prepMinutes || 0,
+      bake_time_minutes: product.bakeMinutes || 0,
+      is_hidden: false,
+      product_type: 'PHYSICAL',
+      available_addons: [],
+      serving_size_grams: product.itemWeightGrams,
+      item_weight_grams: product.itemWeightGrams,
+      pack_options: product.packs
+    };
+    const { data, error } = await supabase.from('bakery_recipes').insert(row).select('id').single();
+    if (error) throw new Error(`Saving ${product.name}: ${error.message}`);
+    console.log(`    saved (${data.id})`);
+  }
+  console.log(dryRun ? '[Menu] Dry run, nothing saved.' : '[Menu] Done.');
+}
+
+main().catch((err) => {
+  console.error('[Menu] Failed:', err.message);
+  process.exit(1);
+});
