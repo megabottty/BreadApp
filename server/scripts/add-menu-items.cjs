@@ -46,7 +46,10 @@ const NUTRITION = {
   'Sugar in the raw': { caloriesPer100g: 387, proteinPer100g: 0, carbsPer100g: 100, fatPer100g: 0 },
   'Brown Sugar': { caloriesPer100g: 380, proteinPer100g: 0, carbsPer100g: 98, fatPer100g: 0 },
   'Egg': { caloriesPer100g: 155, proteinPer100g: 13, carbsPer100g: 1.1, fatPer100g: 11 },
-  'Vanilla Extract': { caloriesPer100g: 288, proteinPer100g: 0, carbsPer100g: 13, fatPer100g: 0.1 }
+  'Vanilla Extract': { caloriesPer100g: 288, proteinPer100g: 0, carbsPer100g: 13, fatPer100g: 0.1 },
+  'All-Purpose Flour': { caloriesPer100g: 364, proteinPer100g: 10, carbsPer100g: 76, fatPer100g: 1 },
+  'Baking Powder': { caloriesPer100g: 53, proteinPer100g: 0, carbsPer100g: 28, fatPer100g: 0 },
+  'Chocolate Chips': { caloriesPer100g: 478, proteinPer100g: 4, carbsPer100g: 65, fatPer100g: 23 }
 };
 
 /**
@@ -84,6 +87,32 @@ const PRODUCTS = [
     bakeMinutes: 15,
     packs: COOKIE_PACKS,
     photo: '~/Desktop/signal-2026-12-13-14-04-28-248.jpg'
+  },
+  {
+    name: 'Chocolate Chip',
+    category: 'COOKIE',
+    flavorProfile: 'SWEET',
+    description: 'Chewy sourdough chocolate chip cookies made with my starter discard, a mix of bread and all-purpose flour for extra chew, and a generous amount of chocolate chips. The dough rests in the fridge before baking for deeper flavor — golden edges, soft middles.',
+    batchYield: 14, // 70-75g scoops
+    batch: [
+      ['All-Purpose Flour', 95, 'FLOUR'],
+      ['Bread Flour', 125, 'FLOUR'],
+      ['Salt', 5, 'SALT'], // fine sea salt
+      ['Baking Soda', 1.5], // 1/4 tsp
+      ['Baking Powder', 2], // 1/2 tsp
+      ['Egg', 50],
+      ['Starter', 125, 'LEVAIN'], // discard
+      ['Vanilla Extract', 5],
+      ['Butter', 113],
+      ['Brown Sugar', 100],
+      ['Sugar', 100],
+      ['Chocolate Chips', 340]
+    ],
+    itemWeightGrams: 65,
+    prepMinutes: 150, // mix, chill at least 2 h
+    bakeMinutes: 17,
+    packs: COOKIE_PACKS,
+    photo: '~/Desktop/signal-2026-12-13-14-20-26-764_002.png'
   }
 ];
 
