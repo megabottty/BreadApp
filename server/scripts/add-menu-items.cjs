@@ -54,7 +54,9 @@ const NUTRITION = {
   'Raisins': { caloriesPer100g: 299, proteinPer100g: 3, carbsPer100g: 79, fatPer100g: 0.5 },
   'Cocoa Powder': { caloriesPer100g: 228, proteinPer100g: 19.6, carbsPer100g: 57.9, fatPer100g: 13.7 },
   'Vegetable Oil': { caloriesPer100g: 884, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 100 },
-  'powdered sugar': { caloriesPer100g: 389, proteinPer100g: 0, carbsPer100g: 99.8, fatPer100g: 0 }
+  'powdered sugar': { caloriesPer100g: 389, proteinPer100g: 0, carbsPer100g: 99.8, fatPer100g: 0 },
+  'Water': { caloriesPer100g: 0, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 0 },
+  'Milk': { caloriesPer100g: 61, proteinPer100g: 3.2, carbsPer100g: 4.8, fatPer100g: 3.3 } // whole milk
 };
 
 /**
@@ -174,6 +176,32 @@ const PRODUCTS = [
     // Uploaded 2026-12-13: the baker's own packaged-cookie photo with the
     // label's street address blurred. Set a path here to add one when re-running.
     photo: null
+  },
+  {
+    name: 'Dinner Rolls',
+    category: 'BREAD',
+    flavorProfile: 'PLAIN',
+    description: 'Soft, pillowy sourdough dinner rolls made with my starter, whole milk and butter, plus a tangzhong (a cooked flour-and-milk paste) that keeps them tender for days. Egg-washed for golden tops and finished with a sprinkle of salt — perfect for pulling apart at the table.',
+    batchYield: 18, // 60-70g pieces
+    // Levain + tangzhong + main dough, combined. Egg wash is too little to count.
+    batch: [
+      ['All-Purpose Flour', 443, 'FLOUR'], // 74 levain + 41 tangzhong + 328 dough
+      ['Bread Flour', 148, 'FLOUR'],
+      ['Water', 255, 'WATER'], // 74 levain + 181 dough
+      ['Milk', 166],
+      ['Butter', 95],
+      ['Sugar', 53], // 15 levain + 38 dough
+      ['Salt', 11, 'SALT'],
+      ['Starter', 30, 'LEVAIN']
+    ],
+    itemWeightGrams: 60,
+    prepMinutes: 420, // mix, 3.5 h bulk, shape, 2.5 h proof (levain ripens overnight before)
+    bakeMinutes: 40,
+    packs: [
+      { id: '6-pack', label: '6 Pack', size: 6, price: 12 },
+      { id: '12-pack', label: '12 Pack', size: 12, price: 22 }
+    ],
+    photo: '~/Desktop/signal-2026-12-13-15-01-18-541_002.jpg'
   }
 ];
 
