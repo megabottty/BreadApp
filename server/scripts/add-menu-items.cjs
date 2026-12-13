@@ -250,7 +250,7 @@ const PRODUCTS = [
     itemWeightGrams: 760, // about the plain loaf's 710g, plus oil and toppings
     servingSizeGrams: 50, // same as the loaves
     prepMinutes: 0, // same as the loaves
-    bakeMinutes: 25,
+    bakeMinutes: 40, // 35-40 min
     price: 18, // sold whole only (raised from $15 on 2026-12-13)
     photo: '~/Desktop/signal-2026-12-13-15-02-36-481_002.jpg'
   },
@@ -274,7 +274,7 @@ const PRODUCTS = [
     itemWeightGrams: 820, // about the plain loaf's 710g, plus oil and toppings
     servingSizeGrams: 50,
     prepMinutes: 0,
-    bakeMinutes: 25,
+    bakeMinutes: 40, // 35-40 min
     price: 21, // sold whole only (raised from $18 on 2026-12-13)
     photo: '~/Desktop/signal-2026-12-13-15-02-57-453_002.jpg'
   }
