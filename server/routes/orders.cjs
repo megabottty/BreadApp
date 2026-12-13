@@ -348,7 +348,11 @@ router.get('/recipes', async (req, res) => {
       throw error;
     }
 
-    const formattedRecipes = data.map(formatRecipeRow);
+    // Hidden products are the baker's drafts: only the signed-in baker sees them.
+    const showHidden = await isBakerOf(supabase, req, req.tenantId);
+    const formattedRecipes = data
+      .filter((row) => showHidden || !row.is_hidden)
+      .map(formatRecipeRow);
 
     res.json(formattedRecipes);
   } catch (error) {

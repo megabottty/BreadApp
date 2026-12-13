@@ -168,14 +168,23 @@ app.get('/api/ping', (req, res) => {
 });
 
 // Version / deployment info endpoint
+// Anyone can see which commit is live (that's how a deploy is confirmed). Which
+// integrations are set up is only shown with the x-scheduler-secret header, so
+// a stranger can't read off which services the server is missing.
 app.get('/api/version', (req, res) => {
   const stripeSecret = process.env.STRIPE_SECRET_KEY || '';
-  res.status(200).json({
+  const schedulerSecret = process.env.SCHEDULER_SECRET || '';
+  const showDetails = Boolean(schedulerSecret) && req.header('x-scheduler-secret') === schedulerSecret;
+  const info = {
     version: deployVersion,
     appVersion: pkg.version,
     name: pkg.name,
     deployedAt: serverStartedAt.toISOString(),
-    commit: deployCommit || null,
+    commit: deployCommit || null
+  };
+  if (!showDetails) return res.status(200).json(info);
+  res.status(200).json({
+    ...info,
     nodeEnv: process.env.NODE_ENV || 'development',
     stripeMode: stripeSecret.startsWith('sk_live') ? 'live' : 'test',
     integrations: {

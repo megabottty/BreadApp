@@ -233,8 +233,13 @@ router.post('/sms-inbound', async (req, res) => {
       console.warn('[SMS Inbound] Rejected request with a bad Twilio signature');
       return res.status(403).send('Forbidden');
     }
+  } else if (process.env.NODE_ENV === 'production') {
+    // Without the token we can't tell Twilio from anyone else, and these
+    // replies skip and stop real subscriptions, so refuse rather than trust it.
+    console.error('[SMS Inbound] TWILIO_AUTH_TOKEN not set in production; rejecting unsigned request');
+    return res.status(403).send('Forbidden');
   } else {
-    console.warn('[SMS Inbound] TWILIO_AUTH_TOKEN not set; accepting unsigned request');
+    console.warn('[SMS Inbound] TWILIO_AUTH_TOKEN not set; accepting unsigned request (development only)');
   }
 
   if (!supabase) return res.status(200).send(twiml('Sorry, the bakery is having trouble right now. Please try again later.'));

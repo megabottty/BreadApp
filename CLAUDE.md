@@ -24,7 +24,7 @@ those — check there first for anything architectural.
 
 ## Angular version note
 
-This repo is on `@angular/core` 21.2.8. The global Angular rules in
+This repo is on `@angular/core` 21.2.27. The global Angular rules in
 `~/.claude/CLAUDE.md` are tiered by version — for this repo, everything up
 through the **21.2 tier** applies (nothing above 22).
 

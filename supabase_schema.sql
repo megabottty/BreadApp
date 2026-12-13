@@ -430,9 +430,6 @@ BEGIN
         CREATE POLICY "Reviews are viewable by everyone" ON bakery_reviews FOR SELECT USING (true);
     END IF;
 
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Users can manage their own reviews' AND tablename = 'bakery_reviews') THEN
-        CREATE POLICY "Users can manage their own reviews" ON bakery_reviews FOR ALL USING (auth.uid()::text = customer_id);
-    END IF;
 
     IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Bakers can manage reviews for their bakery' AND tablename = 'bakery_reviews') THEN
         CREATE POLICY "Bakers can manage reviews for their bakery" ON bakery_reviews FOR UPDATE USING ((auth.jwt()->'app_metadata'->>'tenant_id')::uuid = tenant_id);
@@ -447,9 +444,6 @@ BEGIN
         CREATE POLICY "Customers can see their own subscriptions" ON bakery_subscriptions FOR SELECT USING (auth.uid()::text = customer_id);
     END IF;
 
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Customers can update their own subscriptions' AND tablename = 'bakery_subscriptions') THEN
-        CREATE POLICY "Customers can update their own subscriptions" ON bakery_subscriptions FOR UPDATE USING (auth.uid()::text = customer_id);
-    END IF;
 
     -- 9.5b bakery_notification_preferences Policies
     IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Bakers can manage their bakery notification preferences' AND tablename = 'bakery_notification_preferences') THEN
@@ -460,9 +454,6 @@ BEGIN
         CREATE POLICY "Customers can see their own notification preferences" ON bakery_notification_preferences FOR SELECT USING (auth.uid()::text = customer_id);
     END IF;
 
-    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Customers can update their own notification preferences' AND tablename = 'bakery_notification_preferences') THEN
-        CREATE POLICY "Customers can update their own notification preferences" ON bakery_notification_preferences FOR UPDATE USING (auth.uid()::text = customer_id);
-    END IF;
 
     -- 9.6 bakery_promos Policies
     IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE policyname = 'Bakers can manage their own promos' AND tablename = 'bakery_promos') THEN
@@ -536,6 +527,12 @@ DROP POLICY IF EXISTS "Allow bakery registration" ON bakery_tenants;
 DROP POLICY IF EXISTS "Allow anonymous order placement" ON bakery_orders;
 DROP POLICY IF EXISTS "Promos are viewable by everyone" ON bakery_promos;
 DROP POLICY IF EXISTS "Authenticated users can create reviews" ON bakery_reviews;
+-- Customers never write these tables directly: the server makes every change
+-- (with the service key) after checking ownership and keeping Stripe in step.
+-- These let a signed-in customer edit any column with the public anon key.
+DROP POLICY IF EXISTS "Users can manage their own reviews" ON bakery_reviews;
+DROP POLICY IF EXISTS "Customers can update their own subscriptions" ON bakery_subscriptions;
+DROP POLICY IF EXISTS "Customers can update their own notification preferences" ON bakery_notification_preferences;
 
 -- ---------------------------------------------------------------------------
 -- Baker policies trust app_metadata, not user_metadata (2026-11).
