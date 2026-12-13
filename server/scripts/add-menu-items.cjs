@@ -49,7 +49,9 @@ const NUTRITION = {
   'Vanilla Extract': { caloriesPer100g: 288, proteinPer100g: 0, carbsPer100g: 13, fatPer100g: 0.1 },
   'All-Purpose Flour': { caloriesPer100g: 364, proteinPer100g: 10, carbsPer100g: 76, fatPer100g: 1 },
   'Baking Powder': { caloriesPer100g: 53, proteinPer100g: 0, carbsPer100g: 28, fatPer100g: 0 },
-  'Chocolate Chips': { caloriesPer100g: 478, proteinPer100g: 4, carbsPer100g: 65, fatPer100g: 23 }
+  'Chocolate Chips': { caloriesPer100g: 478, proteinPer100g: 4, carbsPer100g: 65, fatPer100g: 23 },
+  'Oatmeal': { caloriesPer100g: 389, proteinPer100g: 16.9, carbsPer100g: 66, fatPer100g: 6.9 },
+  'Raisins': { caloriesPer100g: 299, proteinPer100g: 3, carbsPer100g: 79, fatPer100g: 0.5 }
 };
 
 /**
@@ -113,6 +115,32 @@ const PRODUCTS = [
     bakeMinutes: 17,
     packs: COOKIE_PACKS,
     photo: '~/Desktop/signal-2026-12-13-14-20-26-764_002.png'
+  },
+  {
+    name: 'Oatmeal Raisin',
+    category: 'COOKIE',
+    flavorProfile: 'SWEET',
+    description: 'Soft sourdough oatmeal raisin cookies made with my active starter, old-fashioned oats, turbinado and brown sugar, and vanilla-soaked raisins, finished with a dusting of cinnamon. Best after they\'ve set for a couple of hours — or eat them gooey right away. I do both.',
+    batchYield: 17, // 70-75g scoops
+    batch: [
+      ['Bread Flour', 300, 'FLOUR'],
+      ['Baking Soda', 6],
+      ['Salt', 4, 'SALT'],
+      ['Cinnamon', 2.6], // 1 tsp
+      ['Oatmeal', 80], // old-fashioned oats
+      ['Raisins', 175],
+      ['Butter', 226],
+      ['Sugar in the raw', 180],
+      ['Brown Sugar', 80],
+      ['Egg', 50],
+      ['Starter', 120, 'LEVAIN'],
+      ['Vanilla Extract', 10]
+    ],
+    itemWeightGrams: 65,
+    prepMinutes: 180, // soak raisins, mix, freeze 30 min, fridge 2 h
+    bakeMinutes: 18,
+    packs: COOKIE_PACKS,
+    photo: '~/Desktop/Screenshot 2026-12-13 at 2.31.58\u202fPM.png' // macOS puts a narrow no-break space before AM/PM
   }
 ];
 
