@@ -1,16 +1,31 @@
 <div class="starter-guide-container">
   <header class="guide-header">
-    <h1>Your New {{starterAge}}-Year-Old Sourdough Starter</h1>
+    <h1>Meet {{starterNickname}}, Your {{starterAge}}-Year-Old Sourdough Starter</h1>
     <p class="subtitle">A piece of history in your kitchen</p>
   </header>
+
+  @if (starterProduct(); as starter) {
+    <section class="buy-section">
+      <div class="card buy-card">
+        <div>
+          <h2>Bring {{starterNickname}} home</h2>
+          <p>About 125 g of active starter in a jar, ready to feed and bake with, plus this guide to keep her happy.</p>
+        </div>
+        <button type="button" class="btn-add-starter" (click)="addStarterToBag()">
+          Add to Bag · {{ starter.price | currency }}
+        </button>
+      </div>
+    </section>
+  }
 
   <section class="intro-section">
     <div class="card">
       <h2>Welcome to the Sourdough Family!</h2>
       <p>
-        You are now the caretaker of a <strong>{{starterAge}}-year-old sourdough starter</strong>.
-        This starter has been nurtured for over three decades, developing a complex flavor profile and
-        robust rising power that only comes with time.
+        You are now the caretaker of <strong>{{starterName}}</strong>, or <strong>{{starterNickname}}</strong> for short:
+        a <strong>{{starterAge}}-year-old sourdough starter</strong>. She has been nurtured for over three decades,
+        developing a complex flavor profile and robust rising power that only comes with time. She raises every
+        loaf I bake, and now she can raise yours too.
       </p>
     </div>
   </section>
@@ -61,8 +76,9 @@
       <h3><span class="icon">📞</span> Contact Info</h3>
       <p>Have questions about your starter or want to share your baking success?</p>
       <div class="contact-info-list">
-        <p><strong>📍 Location:</strong> {{tenantService.tenant()?.address || 'SLC, UT'}}</p>
-        <p><strong>📞 Phone:</strong> {{tenantService.tenant()?.phone || '(801) 471-8218'}}</p>
+        @if (tenantService.tenant()?.phone; as phone) {
+          <p><strong>📞 Phone:</strong> {{phone}}</p>
+        }
         <p><strong>✉️ Email:</strong> {{tenantService.tenant()?.email || 'megan@thedailydough.store'}}</p>
       </div>
     </div>

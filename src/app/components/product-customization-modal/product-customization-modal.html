@@ -83,6 +83,7 @@
           </div>
 
           <!-- One-time vs weekly subscription (Subscribe & Save pattern) -->
+          @if (canSubscribe()) {
           <div class="section purchase-type">
             <h3>How often?</h3>
             <div class="options-grid" role="radiogroup" aria-label="Purchase type">
@@ -102,6 +103,7 @@
               </label>
             </div>
           </div>
+          }
 
           <!-- Quantity Section -->
           <div class="quantity-section">

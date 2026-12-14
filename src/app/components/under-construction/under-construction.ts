@@ -11,7 +11,6 @@ import { AppLoadService } from '../../services/app-load.service';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class UnderConstructionComponent implements OnInit {
-  phone = '801-471-8218';
   name = 'Megan';
 
   private appLoadService = inject(AppLoadService);

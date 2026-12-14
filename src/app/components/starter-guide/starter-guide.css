@@ -87,3 +87,35 @@
     font-size: 2rem;
   }
 }
+
+.buy-section {
+  margin-bottom: 2rem;
+}
+
+.buy-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.buy-card p {
+  margin: 0;
+}
+
+.btn-add-starter {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--accent-sage, #677656);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-add-starter:hover {
+  background: var(--accent-sage-dark, #5F6F52);
+}

@@ -277,6 +277,24 @@ const PRODUCTS = [
     bakeMinutes: 40, // 35-40 min
     price: 21, // sold whole only (raised from $18 on 2026-12-13)
     photo: '~/Desktop/signal-2026-12-13-15-02-57-453_002.jpg'
+  },
+  {
+    // Must match STARTER_PRODUCT_NAME in src/app/logic/starter-product.ts.
+    name: "Bernie's Sourdough Starter",
+    category: 'BREAD',
+    flavorProfile: 'PLAIN',
+    description: "Take home a piece of Bernie — Bernadette, my 32-year-old sourdough starter that raises every loaf I bake. You'll get about 125 g of active starter in a jar, ready to feed and bake with, plus my starter guide to keep her happy. She's been going for over three decades; with a little flour and water, she'll keep going in your kitchen too.",
+    batchYield: 1,
+    batch: [
+      ['Bread Flour', 62.5, 'FLOUR'],
+      ['Water', 62.5, 'WATER']
+    ],
+    itemWeightGrams: 125,
+    servingSizeGrams: 125,
+    prepMinutes: 0,
+    bakeMinutes: 0,
+    price: 15,
+    photo: null // the user will send one
   }
 ];
 

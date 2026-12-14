@@ -30,11 +30,16 @@ const roundMoney = (n) => Math.round((Number(n) || 0) * 100) / 100;
  * Add-ons a customer may pick for a recipe. Mirrors
  * product-customization-modal.ts getAddOns(): the recipe's own add-ons, else
  * the category/name defaults, and never slicing/crusty options on monkey bread.
+ * Frosting is only for cinnamon rolls; other rolls (dinner rolls) and the
+ * jar of starter get no default add-ons.
  */
 const resolveAddons = (recipe) => {
   const name = String(recipe.name || '').toLowerCase();
   const isMonkeyBread = name.includes('monkey');
   const isRoll = /\brolls?\b/.test(name);
+  const isCinnamonRoll = isRoll && name.includes('cinnamon');
+  // Must match STARTER_PRODUCT_NAME in src/app/logic/starter-product.ts.
+  const isStarter = name.trim() === "bernie's sourdough starter";
   const isBread = recipe.category === 'BREAD' || name.includes('bread') || name.includes('loaf');
 
   let addons = [];
@@ -42,9 +47,11 @@ const resolveAddons = (recipe) => {
     addons = recipe.available_addons
       .filter(a => a && typeof a.name === 'string')
       .map(a => ({ name: a.name, price: Number(a.price) || 0 }));
+  } else if (isStarter) {
+    addons = [];
   } else if (isBread && !isRoll) {
     addons = [{ name: 'Sliced', price: 2.0 }, { name: 'Double Baked (Extra Crusty)', price: 1.0 }];
-  } else if (isRoll) {
+  } else if (isCinnamonRoll) {
     addons = [{ name: 'Extra Frosting', price: 1.5 }, { name: 'Warm it up', price: 0 }];
   }
   if (isMonkeyBread) {

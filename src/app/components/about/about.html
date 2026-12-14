@@ -17,7 +17,7 @@
         <p>{{ whyIDoIt }}</p>
       </div>
       <div class="bio-image">
-        <img src="https://images.unsplash.com/photo-1517433367423-c7e5b0f35086?q=80&w=800&fm=webp" alt="Megan shaping dough in her home kitchen" fetchpriority="high" width="400" height="400">
+        <img [src]="bioImage.src" [attr.srcset]="bioImage.srcset" sizes="(max-width: 768px) 100vw, 400px" [alt]="bioImage.alt" fetchpriority="high" width="400" height="500">
       </div>
     </div>
   </section>
@@ -25,17 +25,23 @@
   <section class="starter-section card">
     <span class="starter-icon" aria-hidden="true">🫙</span>
     <div>
-      <h2>Meet the starter</h2>
+      <h2>Meet Bernie</h2>
       <p>{{ starterText }}</p>
+      <div class="starter-actions">
+        <a routerLink="/starter-guide" class="btn-outline">Read the starter guide</a>
+        @if (starterProduct(); as starter) {
+          <button type="button" class="btn-primary" (click)="addStarterToBag()">Take some of Bernie home · {{ starter.price | currency }}</button>
+        }
+      </div>
     </div>
   </section>
 
   <section class="gallery-section">
     <h2>From my kitchen</h2>
     <div class="photo-grid">
-      @for (photo of photos; track photo.url) {
+      @for (photo of photos; track photo.file) {
       <div class="photo-card card">
-        <img [src]="photo.url + '&fm=webp&w=600&q=75'" [alt]="photo.alt" loading="lazy" width="300" height="250">
+        <img [src]="cardSrc(photo)" [attr.srcset]="cardSrcSet(photo)" sizes="(max-width: 600px) 100vw, 400px" [alt]="photo.alt" loading="lazy" width="400" height="250">
         <div class="photo-caption">{{ photo.alt }}</div>
       </div>
     }

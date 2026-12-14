@@ -8,6 +8,7 @@ import { CalculatedRecipe } from '../../logic/bakers-math';
 import { flavorLabels, twoFlavorPartners } from '../../logic/pack-options';
 import { ToastService } from '../../services/toast.service';
 import { SubscriptionGateService } from '../../services/subscription-gate.service';
+import { isStarterProduct } from '../../logic/starter-product';
 
 @Component({
   selector: 'app-product-customization-modal',
@@ -27,6 +28,12 @@ export class ProductCustomizationModalComponent {
   notes = signal<string>('');
   /** One-time purchase (false) or weekly subscription (true). */
   isSubscription = signal<boolean>(false);
+
+  /** A jar of starter is a one-time purchase: no weekly subscription. */
+  readonly canSubscribe = computed<boolean>(() => {
+    const product = this.modalService.activeModal()?.product;
+    return !!product && !isStarterProduct(product);
+  });
   quantity = signal<number>(1);
   packOptions = signal<PackOption[]>([]);
   selectedPackId = signal<string>('');
@@ -85,6 +92,8 @@ export class ProductCustomizationModalComponent {
     // "Rolled in Oats Sourdough Bread" (which contain "roll" as a substring
     // of "Rolled") don't get misidentified as cinnamon rolls.
     const isRollProduct = /\brolls?\b/.test(productName);
+    // Frosting is only for cinnamon rolls; dinner rolls get no default add-ons.
+    const isCinnamonRoll = isRollProduct && productName.includes('cinnamon');
     const isBreadProduct = product.category === 'BREAD' || productName.includes('bread') || productName.includes('loaf');
 
     let addons: any[] = [];
@@ -99,13 +108,13 @@ export class ProductCustomizationModalComponent {
     // 2. Otherwise use fallback logic based on category/name.
     // Check bread first since it's the more specific/reliable signal (category-backed);
     // this also prevents "Rolled in ... Bread" from matching the roll branch below.
-    else {
+    else if (!isStarterProduct(product)) {
       if (isBreadProduct && !isRollProduct) {
         addons = [
           { name: 'Sliced', price: 2.00, selected: false },
           { name: 'Double Baked (Extra Crusty)', price: 1.00, selected: false }
         ];
-      } else if (isRollProduct) {
+      } else if (isCinnamonRoll) {
         addons = [
           { name: 'Extra Frosting', price: 1.50, selected: false },
           { name: 'Warm it up', price: 0, selected: false }
@@ -177,7 +186,7 @@ export class ProductCustomizationModalComponent {
 
       const packOption = this.packOptions().find(option => option.id === this.selectedPackId()) || undefined;
       const quantity = this.quantity();
-      const isSubscription = this.isSubscription();
+      const isSubscription = this.isSubscription() && this.canSubscribe();
       // Only a flavor still offered for the chosen pack (switching 8 -> 4 hides the picker).
       const partner = this.flavorPartners().find(p => p.id === this.secondFlavorId());
       const secondFlavor: SecondFlavor | undefined = partner?.id ? { recipeId: partner.id, name: partner.name } : undefined;

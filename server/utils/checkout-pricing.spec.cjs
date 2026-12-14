@@ -46,6 +46,12 @@ describe('priceLines', () => {
     expect(lines[0].addons).toEqual([{ name: 'Sliced', price: 2 }]);
   });
 
+  it('only offers frosting on cinnamon rolls, and nothing on dinner rolls or the starter', () => {
+    expect(resolveAddons({ name: 'Cinnamon Roll', category: 'OTHER' }).map(a => a.name)).toContain('Extra Frosting');
+    expect(resolveAddons({ name: 'Dinner Rolls', category: 'BREAD' })).toEqual([]);
+    expect(resolveAddons({ name: "Bernie's Sourdough Starter", category: 'BREAD' })).toEqual([]);
+  });
+
   it('never offers slicing on monkey bread', () => {
     expect(resolveAddons(recipes.get('r-monkey'))).toEqual([]);
   });

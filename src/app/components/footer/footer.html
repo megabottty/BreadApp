@@ -5,11 +5,13 @@
       <div class="footer-section info">
         <h2>{{tenantService.tenant()?.name || 'BreadApp Business'}}</h2>
         <p class="bakery-desc">
-          {{tenantService.tenant()?.description || 'Hi, I\'m Megan, and baking is my happy place. There\'s an art to scoring a loaf and a calm in waiting for a slow rise, and nothing fills my heart more than sharing what comes out of the oven with my neighbors. Honestly, baking for the people you love should be its own love language. Every bake is raised by my 32-year-old sourdough starter and made by hand in Salt Lake City, and I can\'t wait to meet you at pickup.'}}
+          {{tenantService.tenant()?.description || 'Hi, I\'m Megan, and baking is my happy place. There\'s an art to scoring a loaf and a calm in waiting for a slow rise, and nothing fills my heart more than sharing what comes out of the oven with my neighbors. Honestly, baking for the people you love should be its own love language. Every bake is raised by Bernie, my 32-year-old sourdough starter and made by hand in Salt Lake City, and I can\'t wait to meet you at pickup.'}}
         </p>
         <div class="contact-details">
           <p>📍 {{tenantService.tenant()?.address || 'Salt Lake City, UT 84116'}}</p>
-          <p>📞 {{tenantService.tenant()?.phone || '(801) 471-8218'}}</p>
+          @if (tenantService.tenant()?.phone; as phone) {
+            <p>📞 {{phone}}</p>
+          }
           <p>✉️ <a class="contact-link" [href]="'mailto:' + bakeryEmail()">{{bakeryEmail()}}</a></p>
         </div>
         <div class="social-links">

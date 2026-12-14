@@ -55,6 +55,8 @@
 .bio-image img {
   width: 100%;
   height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
   border-radius: 12px;
   box-shadow: 0 4px 15px rgba(0,0,0,0.1);
 }
@@ -190,8 +192,8 @@
   flex-wrap: wrap;
 }
 
-.find-me-actions .btn-primary,
-.find-me-actions .btn-outline {
+.find-me-actions .btn-primary, .starter-actions .btn-primary,
+.find-me-actions .btn-outline, .starter-actions .btn-outline {
   display: inline-flex;
   align-items: center;
   padding: 0.75rem 1.5rem;
@@ -201,22 +203,22 @@
   transition: background 0.2s, color 0.2s;
 }
 
-.find-me-actions .btn-primary {
+.find-me-actions .btn-primary, .starter-actions .btn-primary {
   background: var(--accent-sage, #677656);
   color: #fff;
 }
 
-.find-me-actions .btn-primary:hover {
+.find-me-actions .btn-primary:hover, .starter-actions .btn-primary:hover {
   background: var(--accent-sage-dark, #5F6F52);
 }
 
-.find-me-actions .btn-outline {
+.find-me-actions .btn-outline, .starter-actions .btn-outline {
   border: 1.5px solid var(--accent-sage, #677656);
   color: var(--accent-sage-dark, #5F6F52);
   background: transparent;
 }
 
-.find-me-actions .btn-outline:hover {
+.find-me-actions .btn-outline:hover, .starter-actions .btn-outline:hover {
   background: #F1F3EB;
 }
 
@@ -229,4 +231,18 @@
     flex-direction: column;
     gap: 0.5rem;
   }
+}
+
+.starter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.starter-actions button.btn-primary {
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
 }

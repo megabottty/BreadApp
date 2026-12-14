@@ -251,7 +251,9 @@
                           [attr.aria-label]="'Edit ' + product.name">Edit</button>
                   <button class="btn-delete-product" type="button" (click)="deleteProduct(product)" [attr.aria-label]="'Delete ' + product.name">×</button>
                 } @else {
-                  <button class="btn-subscribe" (click)="subscribe(product)" [attr.aria-label]="'Subscribe to ' + product.name">Subscribe</button>
+                  @if (!isStarter(product)) {
+                    <button class="btn-subscribe" (click)="subscribe(product)" [attr.aria-label]="'Subscribe to ' + product.name">Subscribe</button>
+                  }
                   @if (authService.isAuthenticated()) {
                     <button class="btn-review" (click)="openReviewModal(product)" [attr.aria-label]="'Leave a review for ' + product.name">★</button>
                   }
@@ -451,7 +453,9 @@
                             [attr.aria-label]="'Edit ' + product.name">Edit</button>
                     <button class="btn-delete-product" type="button" (click)="deleteProduct(product)" [attr.aria-label]="'Delete ' + product.name">×</button>
                   } @else {
+                    @if (!isStarter(product)) {
                     <button class="btn-subscribe" (click)="subscribe(product)" [attr.aria-label]="'Subscribe to ' + product.name">Subscribe</button>
+                  }
                     @if (authService.isAuthenticated()) {
                       <button class="btn-review" (click)="openReviewModal(product)" [attr.aria-label]="'Leave a review for ' + product.name">★</button>
                     }

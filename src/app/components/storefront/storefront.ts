@@ -18,6 +18,7 @@ import { AppLoadService } from '../../services/app-load.service';
 import { RecipeService } from '../../services/recipe.service';
 import { SubscriptionGateService } from '../../services/subscription-gate.service';
 import { logger } from '../../utils/logger';
+import { isStarterProduct } from '../../logic/starter-product';
 
 export interface ProductNutritionDisplay {
   hasData: boolean;
@@ -95,7 +96,7 @@ export class StorefrontComponent implements OnInit {
     const search = this.searchTerm().toLowerCase();
     const isBaker = this.authService.isBaker();
 
-    return this.products().filter(p => {
+    const visible = this.products().filter(p => {
       // If baker, show everything. If customer, only show if not hidden.
       if (!isBaker && p.isHidden) return false;
 
@@ -105,6 +106,9 @@ export class StorefrontComponent implements OnInit {
                           p.description?.toLowerCase().includes(search);
       return matchCategory && matchFlavor && matchSearch;
     });
+    // Bernie's starter isn't bread to eat, so it sits at the end of the list
+    // (last in the Bread tab). Stable: nothing else moves.
+    return [...visible.filter(p => !isStarterProduct(p)), ...visible.filter(p => isStarterProduct(p))];
   });
 
   topRatedByCategory = computed(() => {
@@ -320,6 +324,11 @@ export class StorefrontComponent implements OnInit {
     this.editingReviewId.set(null);
     this.editReviewText.set('');
     this.editReviewRating.set(5);
+  }
+
+  /** The jar of starter is a one-time purchase, so it has no Subscribe button. */
+  isStarter(product: CalculatedRecipe): boolean {
+    return isStarterProduct(product);
   }
 
   addToCart(product: CalculatedRecipe): void {
