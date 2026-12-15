@@ -6,7 +6,8 @@ const {
   cleanCustomer,
   newOrderId,
   resolveAddons,
-  CheckoutError
+  CheckoutError,
+  computeTax
 } = require('./checkout-pricing.cjs');
 const { normalizePhone } = require('./phone.cjs');
 
@@ -148,5 +149,36 @@ describe('newOrderId', () => {
     expect(newOrderId(key)).not.toBe(newOrderId('11111111-2222-3333-4444-555555555555'));
     expect(newOrderId()).toMatch(/^DD-[A-Z2-9]{10}$/);
     expect(newOrderId()).not.toBe(newOrderId());
+  });
+});
+
+describe('computeTax', () => {
+  const on = { collect_sales_tax: true, sales_tax_rate: 7.75, tax_exempt_categories: [] };
+  const loaf = { category: 'BREAD', lineTotal: 12 };
+  const cookies = { category: 'COOKIE', lineTotal: 22 };
+
+  it('adds the rate on top of the subtotal, rounded to the cent', () => {
+    expect(computeTax({ lines: [loaf], subtotal: 12, discount: 0, settings: on })).toEqual({ taxRate: 7.75, tax: 0.93 });
+  });
+
+  it('rounds each line like Stripe does', () => {
+    // $18 -> 1.395 -> 1.40 and $22 -> 1.705 -> 1.71: $3.11 (Stripe charged this), not 40 x 7.75% = $3.10.
+    const focaccia = { category: 'BREAD', lineTotal: 18 };
+    expect(computeTax({ lines: [focaccia, cookies], subtotal: 40, discount: 0, settings: on }).tax).toBe(3.11);
+  });
+
+  it('taxes the discounted amount, each line carrying its share', () => {
+    // $34 bag, $4 off: loaf 12 x 30/34 = 10.588 -> 0.82; cookies 22 x 30/34 = 19.412 -> 1.50
+    expect(computeTax({ lines: [loaf, cookies], subtotal: 34, discount: 4, settings: on }).tax).toBe(2.32);
+  });
+
+  it('skips exempt categories', () => {
+    const settings = { ...on, tax_exempt_categories: ['cookie'] };
+    expect(computeTax({ lines: [loaf, cookies], subtotal: 34, discount: 0, settings }).tax).toBe(0.93);
+  });
+
+  it('charges nothing when tax collection is off or not set up', () => {
+    expect(computeTax({ lines: [loaf], subtotal: 12, settings: { ...on, collect_sales_tax: false } })).toEqual({ taxRate: 0, tax: 0 });
+    expect(computeTax({ lines: [loaf], subtotal: 12, settings: null })).toEqual({ taxRate: 0, tax: 0 });
   });
 });

@@ -490,7 +490,7 @@ export interface Order {
   tableNumber?: string;
   paymentStatus?: 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
   subtotal?: number; // Added for tax calculation
-  taxAmount?: number; // Added for tax tracking
+  taxAmount?: number; // Sales tax charged, already included in totalPrice
   totalPrice: number;
   promoCode?: string;
   discountApplied?: number;

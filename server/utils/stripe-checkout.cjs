@@ -18,7 +18,32 @@ const { toOrderItems } = require('./checkout-pricing.cjs');
 const cents = (dollars) => Math.round((Number(dollars) || 0) * 100);
 const meta = (value, max = 490) => String(value ?? '').slice(0, max);
 
-const buildSessionParams = ({ quote, tenantId, customerId, frontendUrl, couponId }) => {
+/**
+ * The bakery's Stripe sales-tax rate (exclusive, added on top), created once
+ * and then found again by its metadata. Cached per tenant + percent.
+ */
+const taxRateCache = new Map();
+const getStripeTaxRateId = async (stripe, tenantId, percent) => {
+  if (!(percent > 0)) return null;
+  const key = `${tenantId}:${percent}`;
+  if (taxRateCache.has(key)) return taxRateCache.get(key);
+  const found = [];
+  for await (const rate of stripe.taxRates.list({ active: true, limit: 100 })) {
+    if (rate.metadata?.tenantId === tenantId && Number(rate.percentage) === Number(percent) && rate.inclusive === false) found.push(rate);
+  }
+  const rate = found[0] || await stripe.taxRates.create({
+    display_name: 'Sales tax',
+    percentage: percent,
+    inclusive: false,
+    country: 'US',
+    state: 'UT',
+    metadata: { tenantId }
+  });
+  taxRateCache.set(key, rate.id);
+  return rate.id;
+};
+
+const buildSessionParams = ({ quote, tenantId, customerId, frontendUrl, couponId, taxRateId }) => {
   const mode = quote.hasSubscription ? 'subscription' : 'payment';
   const metadata = {
     orderId: quote.orderId,
@@ -35,9 +60,11 @@ const buildSessionParams = ({ quote, tenantId, customerId, frontendUrl, couponId
     discountApplied: String(quote.discount),
     subtotal: String(quote.subtotal)
   };
+  // Exempt lines (by category) get no tax rate; see computeTax.
 
   const lineItems = quote.lines.map(line => ({
     quantity: line.packCount,
+    ...(taxRateId && line.taxable !== false ? { tax_rates: [taxRateId] } : {}),
     price_data: {
       currency: 'usd',
       unit_amount: cents(line.unitPrice),
@@ -172,6 +199,8 @@ const fulfillCheckoutSession = async (deps, session) => {
     notes: md.notes || '',
     items,
     totalPrice: (session.amount_total || 0) / 100,
+    subtotal: Number(md.subtotal || 0) || null,
+    taxAmount: (session.total_details?.amount_tax || 0) / 100,
     promoCode: md.promoCode || null,
     discountApplied: Number(md.discountApplied || 0),
     paymentStatus: 'PAID'
@@ -185,7 +214,13 @@ const fulfillCheckoutSession = async (deps, session) => {
       order_id: order.id,
       customer_name: order.customerName,
       customer_phone: order.customerPhone,
-      ...(withNotificationFields ? { customer_email: order.customerEmail, notification_preference: order.notificationPreference } : {}),
+      // Newer columns, left off on retry if the database doesn't have them yet.
+      ...(withNotificationFields ? {
+        customer_email: order.customerEmail,
+        notification_preference: order.notificationPreference,
+        subtotal: order.subtotal,
+        tax_amount: order.taxAmount
+      } : {}),
       customer_id: order.customerId,
       total_price: order.totalPrice,
       fulfillment_type: 'PICKUP',
@@ -256,4 +291,4 @@ const fulfillCheckoutSession = async (deps, session) => {
   return { orderId, tenantId, created };
 };
 
-module.exports = { buildSessionParams, fulfillCheckoutSession, isPaid, readOrderItems, formatBakeDate };
+module.exports = { buildSessionParams, getStripeTaxRateId, fulfillCheckoutSession, isPaid, readOrderItems, formatBakeDate };

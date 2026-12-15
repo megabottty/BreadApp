@@ -106,6 +106,7 @@ const sendCustomerConfirmation = async (order, { skipSms = false } = {}) => {
           ${order.pickupDate ? `<p><strong>Pickup:</strong> ${escapeHtml(order.pickupDate)}</p>` : ''}
           ${pickupAddress() ? `<p><strong>Pickup address:</strong> ${escapeHtml(pickupAddress())}</p>` : ''}
           ${itemsTableHtml(order.items)}
+          ${Number(order.taxAmount) > 0 ? `<p style="margin-top: 16px;"><strong>Sales tax:</strong> ${money(order.taxAmount)}</p>` : ''}
           <p style="margin-top: 16px;"><strong>Total:</strong> ${money(order.totalPrice)}</p>
           <p>${escapeHtml(paidLine)} We'll let you know as soon as it's ready.</p>
         </div>`
@@ -140,7 +141,8 @@ const sendBakerOrderEmail = async (supabase, tenantId, order) => {
         ${order.notes ? `<p><strong>Notes:</strong> ${escapeHtml(order.notes)}</p>` : ''}
         <hr>
         ${itemsTableHtml(order.items)}
-        <p style="margin-top: 16px;"><strong>Total:</strong> ${money(order.totalPrice)}</p>
+        ${Number(order.taxAmount) > 0 ? `<p style="margin-top: 16px;"><strong>Sales tax:</strong> ${money(order.taxAmount)}</p>` : ''}
+          <p style="margin-top: 16px;"><strong>Total:</strong> ${money(order.totalPrice)}</p>
       </div>`
   });
 };

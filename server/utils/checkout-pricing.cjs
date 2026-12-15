@@ -156,6 +156,7 @@ const priceLines = (requested, recipesById) => {
     }
     return {
       recipeId: recipe.id,
+      category: recipe.category,
       name: `${recipe.name}${packText}${addonText}`,
       packLabel: pack ? pack.label : null,
       packSize,
@@ -357,6 +358,44 @@ const isLoyaltyEligible = async (supabase, tenantId, customerId) => {
 };
 
 /**
+ * The bakery's sales tax settings (bakery_tax_settings), or null when there
+ * are none / the table doesn't exist yet. sales_tax_rate is a PERCENT (7.75).
+ */
+const loadTaxSettings = async (supabase, tenantId) => {
+  const { data, error } = await supabase
+    .from('bakery_tax_settings')
+    .select('collect_sales_tax, sales_tax_rate, tax_exempt_categories')
+    .eq('tenant_id', tenantId)
+    .maybeSingle();
+  if (error) {
+    console.warn('[Checkout] Tax settings unavailable, charging no tax:', error.message);
+    return null;
+  }
+  return data || null;
+};
+
+/**
+ * Sales tax on what the customer actually pays for: the taxable lines (not
+ * in an exempt category), less their share of any discount. Added on top of
+ * menu prices. Returns { taxRate (percent), tax (dollars) }.
+ */
+const isTaxableLine = (line, settings) => !(settings?.tax_exempt_categories || [])
+  .some(c => String(c).toUpperCase() === String(line.category || '').toUpperCase());
+
+const computeTax = ({ lines, subtotal, discount = 0, settings }) => {
+  const rate = settings && settings.collect_sales_tax ? Number(settings.sales_tax_rate) || 0 : 0;
+  if (rate <= 0 || !(subtotal > 0)) return { taxRate: 0, tax: 0 };
+  // Per line, rounded to the cent, the way Stripe's tax rates work, so the
+  // bag shows exactly what the card is charged. The discount comes off the
+  // whole bag, so each line carries its proportional share of it.
+  const share = Math.min(Number(discount) || 0, subtotal) / subtotal;
+  const tax = lines
+    .filter(l => isTaxableLine(l, settings))
+    .reduce((sum, l) => sum + roundMoney(Math.max(0, l.lineTotal * (1 - share)) * rate / 100), 0);
+  return { taxRate: rate, tax: roundMoney(tax) };
+};
+
+/**
  * Everything the two checkout routes need, in one call.
  * body: { lines, promoCode, pickupDate, customer, attemptKey }
  * customerId: the verified signed-in user id, or null for guests.
@@ -382,12 +421,18 @@ const quoteCheckout = async (supabase, tenantId, body, { customerId, normalizePh
   const loyaltyEligible = process.env.LOYALTY_REWARD_ENABLED === 'true'
     && await isLoyaltyEligible(supabase, tenantId, customerId);
   const discount = computeDiscount({ promo, lines: priced.lines, subtotal: priced.subtotal, loyaltyEligible });
+  const taxSettings = await loadTaxSettings(supabase, tenantId);
+  const { taxRate, tax } = computeTax({ lines: priced.lines, subtotal: priced.subtotal, discount: discount.discount, settings: taxSettings });
 
   return {
     ...priced,
+    // Card checkout puts the tax rate only on these lines.
+    lines: priced.lines.map(l => ({ ...l, taxable: isTaxableLine(l, taxSettings) })),
     promo,
     ...discount,
-    total: roundMoney(priced.subtotal - discount.discount),
+    taxRate,
+    tax,
+    total: roundMoney(priced.subtotal - discount.discount + tax),
     pickupDate: body.pickupDate,
     customer,
     orderId: newOrderId(body.attemptKey)
@@ -408,6 +453,8 @@ module.exports = {
   loadClosedDates,
   isLoyaltyEligible,
   quoteCheckout,
+  loadTaxSettings,
+  computeTax,
   roundMoney,
   LOYALTY_DISCOUNT
 };

@@ -150,12 +150,16 @@ router.post('/create-checkout-session', resolveCheckoutTenant, async (req, res) 
       couponId = coupon.id;
     }
 
+    const taxRateId = quote.tax > 0
+      ? await stripeCheckout.getStripeTaxRateId(stripe, req.tenant.id, quote.taxRate)
+      : null;
     const session = await stripe.checkout.sessions.create(stripeCheckout.buildSessionParams({
       quote,
       tenantId: req.tenant.id,
       customerId: user ? user.id : null,
       frontendUrl,
-      couponId
+      couponId,
+      taxRateId
     }));
     console.log(`[Checkout] Session ${session.id} for order ${quote.orderId}: $${quote.total.toFixed(2)}`);
     res.json({ id: session.id, url: session.url, orderId: quote.orderId, total: quote.total });
@@ -182,6 +186,8 @@ router.post('/quote', resolveCheckoutTenant, async (req, res) => {
       promoDiscount: recipesQuote.promoDiscount,
       loyaltyDiscount: recipesQuote.loyaltyDiscount,
       discount: recipesQuote.discount,
+      taxRate: recipesQuote.taxRate,
+      tax: recipesQuote.tax,
       total: recipesQuote.total,
       promo: recipesQuote.promo ? { code: recipesQuote.promo.code, description: recipesQuote.promo.description } : null
     });

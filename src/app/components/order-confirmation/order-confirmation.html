@@ -49,6 +49,12 @@
       </div>
 
       <div class="totals">
+        @if (o.taxAmount) {
+          <div class="total-row">
+            <span>Sales tax</span>
+            <span>{{ o.taxAmount | currency }}</span>
+          </div>
+        }
         <div class="total-row">
           <span>Total Paid</span>
           <span class="amount">{{ (o.totalPrice || 0) | currency }}</span>

@@ -161,8 +161,11 @@ router.get('/report', async (req, res) => {
     let totalTaxCollected = 0;
 
     orders.forEach(order => {
-      const subtotal = order.subtotal || order.totalPrice || 0;
-      const tax = order.taxAmount || 0;
+      const tax = Number(order.tax_amount) || 0;
+      // Sales before tax: the saved subtotal less discount, else total minus tax.
+      const subtotal = order.subtotal != null
+        ? Number(order.subtotal) - (Number(order.discount_applied) || 0)
+        : (Number(order.total_price) || 0) - tax;
 
       totalSales += subtotal;
       if (tax > 0) {

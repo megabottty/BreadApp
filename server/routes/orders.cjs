@@ -214,6 +214,8 @@ router.post('/', async (req, res) => {
         items: pricing.toOrderItems(quote.lines),
         notes: quote.customer.notes,
         totalPrice: quote.total,
+        subtotal: quote.subtotal,
+        taxAmount: quote.tax,
         promoCode: quote.promo ? quote.promo.code : null,
         discountApplied: quote.discount
       };
@@ -224,9 +226,11 @@ router.post('/', async (req, res) => {
       order_id: orderData.id,
       customer_name: orderData.customerName,
       customer_phone: orderData.customerPhone,
+      // Newer columns, left off on retry if the database doesn't have them yet.
       ...(includeNotificationFields ? {
         customer_email: orderData.customerEmail,
-        notification_preference: orderData.notificationPreference
+        notification_preference: orderData.notificationPreference,
+        ...(orderData.taxAmount !== undefined ? { subtotal: orderData.subtotal, tax_amount: orderData.taxAmount } : {})
       } : {}),
       customer_id: orderData.customerId,
       total_price: orderData.totalPrice,
@@ -1207,6 +1211,7 @@ function formatOrderRow(data) {
       status: data.status,
       promoCode: data.promo_code,
       discountApplied: data.discount_applied,
+      taxAmount: Number(data.tax_amount) || 0,
       paymentMethod: data.payment_method || null,
       createdAt: data.created_at
     };
@@ -1254,6 +1259,7 @@ router.get('/', requireBaker(supabase), async (req, res) => {
       status: order.status,
       promoCode: order.promo_code,
       discountApplied: order.discount_applied,
+      taxAmount: Number(order.tax_amount) || 0,
       paymentMethod: order.payment_method || null,
       createdAt: order.created_at
     }));

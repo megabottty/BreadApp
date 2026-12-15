@@ -297,10 +297,14 @@
   padding: 0;
 }
 
+/* Standard three-line menu icon. The outer lines are pinned to left: 0;
+   without it they drift to their static inline position and look staggered. */
 .hamburger {
   position: relative;
+  display: block;
   width: 24px;
   height: 2px;
+  border-radius: 2px;
   background: var(--text-primary);
   transition: all 0.3s ease;
 }
@@ -309,8 +313,10 @@
 .hamburger::after {
   content: '';
   position: absolute;
+  left: 0;
   width: 24px;
   height: 2px;
+  border-radius: 2px;
   background: var(--text-primary);
   transition: all 0.3s ease;
 }

@@ -70,6 +70,10 @@ export interface CheckoutQuote {
   promoDiscount: number;
   loyaltyDiscount: number;
   discount: number;
+  /** Sales tax rate as a percent (7.75), 0 when the bakery doesn't collect it. */
+  taxRate?: number;
+  /** Sales tax in dollars, already included in `total`. */
+  tax?: number;
   total: number;
   promo: { code: string; description: string | null } | null;
 }
@@ -140,6 +144,8 @@ export class CartService {
   /** Discounts are decided by the server (promo codes from the dashboard). */
   promoDiscount = computed((): number => this.serverQuote()?.promoDiscount ?? 0);
   loyaltyDiscount = computed((): number => this.serverQuote()?.loyaltyDiscount ?? 0);
+  salesTax = computed((): number => this.serverQuote()?.tax ?? 0);
+  salesTaxRate = computed((): number => this.serverQuote()?.taxRate ?? 0);
 
   totalWeight = computed(() =>
     this.cartItems().reduce((acc, item) => {

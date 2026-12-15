@@ -318,6 +318,12 @@
             <span>-{{cartService.loyaltyDiscount() | currency}}</span>
           </div>
         }
+        @if (cartService.salesTax() > 0) {
+          <div class="summary-row">
+            <span>Sales tax ({{ cartService.salesTaxRate() }}%)</span>
+            <span>{{ cartService.salesTax() | currency }}</span>
+          </div>
+        }
         <div class="summary-row total">
           <span>Total</span>
           <span>{{totalPrice() | currency}}</span>
