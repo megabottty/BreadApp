@@ -104,6 +104,10 @@ export const routes: Routes = [
     data: { preload: true }
   },
   {
+    path: 'review/:orderId',
+    loadComponent: () => import('./components/review-order/review-order').then(m => m.ReviewOrderComponent)
+  },
+  {
     path: 'profile',
     loadComponent: () => import('./components/profile/profile').then(m => m.ProfileComponent),
     canActivate: [authGuard]

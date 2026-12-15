@@ -1,0 +1,58 @@
+<main class="review-page">
+  @if (loading()) {
+    <p class="status" role="status">Loading your order…</p>
+  } @else if (loadError(); as message) {
+    <div class="card">
+      <h1>Hmm.</h1>
+      <p>{{ message }}</p>
+      <a class="btn-primary" routerLink="/front">Back to the menu</a>
+    </div>
+  } @else if (order(); as o) {
+    <header>
+      <h1>How was it{{ o.firstName ? ', ' + o.firstName : '' }}?</h1>
+      <p>Thanks for your order #{{ o.orderId }}. Honest reviews help neighbors find good bread, and help me bake it better. Review as many items as you like.</p>
+    </header>
+
+    @for (item of o.items; track item.recipeId) {
+      @let d = draft(item.recipeId);
+      <section class="card item">
+        <div class="item-head">
+          @if (item.imageUrl) {
+            <img [src]="item.imageUrl" [alt]="item.name" width="64" height="64" loading="lazy">
+          }
+          <h2>{{ item.name }}</h2>
+        </div>
+
+        <div class="stars" role="radiogroup" [attr.aria-label]="'Rating for ' + item.name">
+          @for (star of stars; track star) {
+            <button type="button" class="star" role="radio"
+                    [class.filled]="d.rating >= star"
+                    [attr.aria-checked]="d.rating === star"
+                    [attr.aria-label]="star + (star === 1 ? ' star' : ' stars')"
+                    (click)="setRating(item.recipeId, star)">★</button>
+          }
+        </div>
+
+        <label class="sr-only" [attr.for]="'comment-' + item.recipeId">Your review of {{ item.name }}</label>
+        <textarea [id]="'comment-' + item.recipeId" rows="3" maxlength="1000"
+                  placeholder="What did you think?"
+                  [value]="d.comment"
+                  (input)="setComment(item.recipeId, $any($event.target).value)"></textarea>
+
+        @if (d.error) {
+          <p class="error" role="alert">{{ d.error }}</p>
+        }
+        <div class="actions">
+          @if (d.saved) {
+            <span class="saved" role="status">Thanks! Saved ✓</span>
+          }
+          <button type="button" class="btn-primary" [disabled]="d.saving || !d.comment.trim()" (click)="submit(item)">
+            {{ d.saving ? 'Saving…' : (d.saved ? 'Update review' : 'Post review') }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <p class="back"><a routerLink="/front">Back to the menu</a></p>
+  }
+</main>

@@ -151,6 +151,7 @@
           <div class="product-info">
             <h3>{{product.name}}</h3>
 
+            @if (product.id && getReviews(product.id).length > 0) {
             <div class="rating-display"
                  (click)="product.id && getReviews(product.id).length > 0 && toggleReviews(product.id)"
                  [class.clickable]="product.id && getReviews(product.id).length > 0"
@@ -167,6 +168,7 @@
                 <small class="view-reviews-hint">{{ showReviewsForProduct() === product.id ? 'Hide' : 'View' }} Reviews</small>
               }
             </div>
+            }
 
             @if (product.id && showReviewsForProduct() === product.id && getReviews(product.id).length > 0) {
               <div class="reviews-list">
@@ -254,7 +256,7 @@
                   @if (!isStarter(product)) {
                     <button class="btn-subscribe" (click)="subscribe(product)" [attr.aria-label]="'Subscribe to ' + product.name">Subscribe</button>
                   }
-                  @if (authService.isAuthenticated()) {
+                  @if (authService.isAuthenticated() && reviewService.canReview(product.id)) {
                     <button class="btn-review" (click)="openReviewModal(product)" [attr.aria-label]="'Leave a review for ' + product.name">★</button>
                   }
                 }
@@ -353,6 +355,7 @@
             <div class="product-info">
               <h3>{{product.name}}</h3>
 
+              @if (product.id && getReviews(product.id).length > 0) {
               <div class="rating-display"
                    (click)="product.id && getReviews(product.id).length > 0 && toggleReviews(product.id)"
                    [class.clickable]="product.id && getReviews(product.id).length > 0"
@@ -369,6 +372,7 @@
                   <small class="view-reviews-hint">{{ showReviewsForProduct() === product.id ? 'Hide' : 'View' }} Reviews</small>
                 }
               </div>
+              }
 
               @if (product.id && showReviewsForProduct() === product.id && getReviews(product.id).length > 0) {
                 <div class="reviews-list">
@@ -456,7 +460,7 @@
                     @if (!isStarter(product)) {
                     <button class="btn-subscribe" (click)="subscribe(product)" [attr.aria-label]="'Subscribe to ' + product.name">Subscribe</button>
                   }
-                    @if (authService.isAuthenticated()) {
+                    @if (authService.isAuthenticated() && reviewService.canReview(product.id)) {
                       <button class="btn-review" (click)="openReviewModal(product)" [attr.aria-label]="'Leave a review for ' + product.name">★</button>
                     }
                   }

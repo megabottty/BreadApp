@@ -177,4 +177,31 @@ const sendSubscriptionWelcome = async (order, subs, firstDateLabel) => {
   );
 };
 
-module.exports = { escapeHtml, sendCustomerConfirmation, sendBakerOrderEmail, sendSubscriptionWelcome };
+/**
+ * "How was it?" after pickup: one message, by email when they get emails
+ * (else by text), linking to a page where they review what they ordered.
+ */
+const sendReviewRequest = async ({ orderId, customerName, customerEmail, customerPhone, notificationPreference, url }) => {
+  const pref = notificationPreference || 'NONE';
+  const name = String(customerName || '').trim().split(/\s+/)[0] || 'there';
+  if (wantsEmail(pref) && customerEmail) {
+    await sendEmail({
+      to: customerEmail,
+      subject: 'How was your bread?',
+      html: `
+        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #eee; padding: 20px;">
+          <h2 style="color: #7D8F69;">How was it?</h2>
+          <p>Hi ${escapeHtml(name)},</p>
+          <p>Thanks for picking up order #${escapeHtml(orderId)} from The Daily Dough. If you have a minute, I'd love to hear what you thought. Honest reviews help other neighbors find good bread (and help me bake it better).</p>
+          <p style="margin: 24px 0;"><a href="${escapeHtml(url)}" style="background: #677656; color: #fff; padding: 12px 20px; border-radius: 8px; text-decoration: none;">Leave a review</a></p>
+          <p style="color: #888; font-size: 13px;">No account needed. This link is just for your order.</p>
+        </div>`
+    });
+    return;
+  }
+  if (wantsSms(pref) && customerPhone) {
+    await sendSms(customerPhone, `Hi ${name}, thanks for picking up your Daily Dough order! How was it? I'd love an honest review: ${url}`);
+  }
+};
+
+module.exports = { escapeHtml, sendCustomerConfirmation, sendBakerOrderEmail, sendSubscriptionWelcome, sendReviewRequest };

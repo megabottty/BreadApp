@@ -22,6 +22,19 @@ interface AboutPhoto {
   alt: string;
 }
 
+/**
+ * A real thing a real customer said, used with their permission, credited by
+ * first name. Never invent these; the section stays hidden while empty.
+ */
+interface Testimonial {
+  quote: string;
+  name: string;
+  /** Optional: what they had, e.g. "Country Loaf". */
+  item?: string;
+}
+
+const TESTIMONIALS: readonly Testimonial[] = [];
+
 interface AboutImage {
   src: string;
   srcset: string;
@@ -37,6 +50,7 @@ interface AboutImage {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AboutComponent {
+  readonly testimonials: readonly Testimonial[] = TESTIMONIALS;
   private readonly recipeService = inject(RecipeService);
   private readonly modalService = inject(ModalService);
   private readonly tenantService = inject(TenantService);

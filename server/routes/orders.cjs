@@ -8,6 +8,7 @@ const ssrCache = require('../utils/ssr-cache.cjs');
 const { requireCustomer, requireBaker, isBakerOf, optionalUser, bakerTenantOf } = require('../utils/auth.cjs');
 const pricing = require('../utils/checkout-pricing.cjs');
 const venmo = require('../utils/venmo.cjs');
+const reviewLink = require('../utils/review-link.cjs');
 const { normalizePhone } = require('../utils/phone.cjs');
 const bakerNotify = require('../utils/baker-notify.cjs');
 const subscriptions = require('../utils/subscriptions.cjs');
@@ -1318,18 +1319,7 @@ router.get('/recipes/:recipeId/reviews', async (req, res) => {
     }
 
     // Map database snake_case to frontend camelCase
-    const formattedReviews = data.map(review => ({
-      id: review.id,
-      recipeId: review.recipe_id,
-      customerId: review.customer_id,
-      customerName: review.customer_name,
-      rating: review.rating,
-      comment: review.comment,
-      reply: review.reply,
-      date: review.created_at || new Date().toISOString()
-    }));
-
-    res.json(formattedReviews);
+    res.json(data.map(formatReview));
   } catch (error) {
     console.error('[Supabase Error] Fetch Reviews Failed:', error.message, error);
     res.status(500).json({
@@ -1339,43 +1329,158 @@ router.get('/recipes/:recipeId/reviews', async (req, res) => {
   }
 });
 
-// POST: Add a new review
+const formatReview = (row) => ({
+  id: row.id,
+  recipeId: row.recipe_id,
+  customerId: row.customer_id,
+  customerName: row.customer_name,
+  rating: row.rating,
+  comment: row.comment,
+  reply: row.reply,
+  date: row.created_at || new Date().toISOString()
+});
+
+/**
+ * Save one review per reviewer per item: a second review of the same item
+ * replaces the first (so a customer can update it, never stack them).
+ */
+const saveReview = async ({ tenantId, recipeId, customerId, customerName, rating, comment }) => {
+  const { data: existing, error: findError } = await supabase
+    .from('bakery_reviews').select('id')
+    .eq('tenant_id', tenantId).eq('recipe_id', recipeId).eq('customer_id', customerId)
+    .limit(1);
+  if (findError) throw findError;
+  const write = existing && existing.length
+    ? supabase.from('bakery_reviews').update({ rating, comment, customer_name: customerName }).eq('id', existing[0].id).select().single()
+    : supabase.from('bakery_reviews').insert([{ tenant_id: tenantId, recipe_id: recipeId, customer_id: customerId, customer_name: customerName, rating, comment }]).select().single();
+  const { data, error } = await write;
+  if (error) throw error;
+  return formatReview(data);
+};
+
+/** Recipes this signed-in customer has ordered here (any order not cancelled). */
+const recipesOrderedBy = async (tenantId, customerId) => {
+  const { data, error } = await supabase
+    .from('bakery_orders').select('items, status')
+    .eq('tenant_id', tenantId).eq('customer_id', customerId);
+  if (error) throw error;
+  return new Set((data || []).filter(o => o.status !== 'CANCELLED').flatMap(o => reviewLink.orderedRecipeIds(o.items)));
+};
+
+const accountName = (user) => (user && user.user_metadata && user.user_metadata.full_name) || '';
+
+// GET: Which items the signed-in customer may review (ones they've ordered)
+router.get('/reviews/eligible', requireCustomer(supabase), async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Database connection not configured' });
+  try {
+    res.json({ recipeIds: [...await recipesOrderedBy(req.tenantId, req.customerId)] });
+  } catch (error) {
+    console.error('[Reviews] eligible failed:', error.message);
+    res.status(500).json({ error: 'Failed to load your orders' });
+  }
+});
+
+// POST: Add a review -- only for something this customer has ordered. The
+// name shown comes from their account (first name + last initial), never the request.
 router.post('/reviews', requireCustomer(supabase), async (req, res) => {
   if (!supabase) {
     return res.status(500).json({ error: 'Database connection not configured' });
   }
-  const review = req.body;
+  const recipeId = String((req.body && req.body.recipeId) || '');
+  const valid = reviewLink.validateReview(req.body || {});
+  if (valid.error) return res.status(400).json({ error: valid.error });
   try {
-    const { data, error } = await supabase
-      .from('bakery_reviews')
-      .insert([
-        {
-          tenant_id: req.tenantId,
-          recipe_id: review.recipeId,
-          customer_id: req.customerId,
-          customer_name: review.customer_name,
-          rating: review.rating,
-          comment: review.comment
-        }
-      ])
-      .select();
-
-    if (error) throw error;
-
-    const formattedReview = {
-      id: data && data[0] ? data[0].id : null,
-      recipeId: data && data[0] ? data[0].recipe_id : review.recipeId,
-      customerId: data && data[0] ? data[0].customer_id : review.customerId,
-      customerName: data && data[0] ? data[0].customer_name : review.customerName,
-      rating: data && data[0] ? data[0].rating : review.rating,
-      comment: data && data[0] ? data[0].comment : review.comment,
-      reply: data && data[0] ? data[0].reply : null,
-      date: data && data[0] ? data[0].created_at : new Date().toISOString()
-    };
-
-    res.status(201).json(formattedReview);
+    if (!(await recipesOrderedBy(req.tenantId, req.customerId)).has(recipeId)) {
+      return res.status(403).json({ error: 'Reviews are for things you\'ve ordered. Order this to leave a review!' });
+    }
+    const review = await saveReview({
+      tenantId: req.tenantId,
+      recipeId,
+      customerId: req.customerId,
+      customerName: reviewLink.displayName(accountName(req.authUser)),
+      rating: valid.rating,
+      comment: valid.comment
+    });
+    res.status(201).json(review);
   } catch (error) {
     console.error('[Supabase Error] Save Review Failed:', error.message);
+    res.status(500).json({ error: 'Failed to save review' });
+  }
+});
+
+// Review links (from the "how was it?" message): no account needed; the
+// token proves the link came from us for this order.
+const loadOrderForReview = async (req, res) => {
+  const { orderId } = req.params;
+  if (!reviewLink.isValidReviewToken(orderId, req.query.t)) {
+    res.status(404).json({ error: 'This review link isn\'t valid.' });
+    return null;
+  }
+  const { data, error } = await supabase
+    .from('bakery_orders').select('order_id, tenant_id, customer_id, customer_name, items, status')
+    .eq('order_id', orderId).eq('tenant_id', req.tenantId).maybeSingle();
+  if (error) throw error;
+  if (!data || data.status === 'CANCELLED') {
+    res.status(404).json({ error: 'We couldn\'t find that order.' });
+    return null;
+  }
+  return data;
+};
+const reviewerIdFor = (order) => order.customer_id || reviewLink.guestReviewerId(order.order_id);
+
+// GET: The order's items, and any reviews already left from this link
+router.get('/review-link/:orderId', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Database connection not configured' });
+  try {
+    const order = await loadOrderForReview(req, res);
+    if (!order) return;
+    const recipeIds = reviewLink.orderedRecipeIds(order.items);
+    const [{ data: recipes, error: recipeError }, { data: reviews, error: reviewError }] = await Promise.all([
+      supabase.from('bakery_recipes').select('id, name, images').in('id', recipeIds),
+      supabase.from('bakery_reviews').select('*').eq('tenant_id', req.tenantId).eq('customer_id', reviewerIdFor(order)).in('recipe_id', recipeIds)
+    ]);
+    if (recipeError) throw recipeError;
+    if (reviewError) throw reviewError;
+    res.json({
+      orderId: order.order_id,
+      firstName: String(order.customer_name || '').trim().split(/\s+/)[0] || '',
+      items: recipeIds
+        .map(id => (recipes || []).find(r => r.id === id))
+        .filter(Boolean)
+        .map(r => {
+          const mine = (reviews || []).find(rv => rv.recipe_id === r.id);
+          return { recipeId: r.id, name: r.name, imageUrl: (Array.isArray(r.images) && r.images[0]) || null, review: mine ? { rating: mine.rating, comment: mine.comment } : null };
+        })
+    });
+  } catch (error) {
+    console.error('[Reviews] review link load failed:', error.message);
+    res.status(500).json({ error: 'Failed to load your order' });
+  }
+});
+
+// POST: Review one item from the order
+router.post('/review-link/:orderId', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Database connection not configured' });
+  const valid = reviewLink.validateReview(req.body || {});
+  if (valid.error) return res.status(400).json({ error: valid.error });
+  try {
+    const order = await loadOrderForReview(req, res);
+    if (!order) return;
+    const recipeId = String((req.body && req.body.recipeId) || '');
+    if (!reviewLink.orderedRecipeIds(order.items).includes(recipeId)) {
+      return res.status(400).json({ error: 'That item isn\'t in this order.' });
+    }
+    const review = await saveReview({
+      tenantId: req.tenantId,
+      recipeId,
+      customerId: reviewerIdFor(order),
+      customerName: reviewLink.displayName(order.customer_name),
+      rating: valid.rating,
+      comment: valid.comment
+    });
+    res.status(201).json(review);
+  } catch (error) {
+    console.error('[Reviews] review link save failed:', error.message);
     res.status(500).json({ error: 'Failed to save review' });
   }
 });
@@ -1406,7 +1511,9 @@ router.patch('/reviews/:id', requireCustomer(supabase), async (req, res) => {
     return res.status(500).json({ error: 'Database connection not configured' });
   }
   const { id } = req.params;
-  const { rating, comment } = req.body;
+  const valid = reviewLink.validateReview(req.body || {});
+  if (valid.error) return res.status(400).json({ error: valid.error });
+  const { rating, comment } = valid;
   try {
     const { data, error } = await supabase
       .from('bakery_reviews')
@@ -1596,23 +1703,56 @@ router.patch('/:orderId/notes', requireBaker(supabase), async (req, res) => {
   }
 });
 
+/** After pickup: a "how was it?" text or email with a link to review the order. */
+const sendReviewRequest = async (order) => {
+  const frontend = (process.env.FRONTEND_URL || '').trim();
+  const url = reviewLink.reviewUrl(frontend, order.order_id);
+  if (!url) return;
+  const recipeIds = reviewLink.orderedRecipeIds(order.items);
+  if (recipeIds.length === 0) return;
+  const { data: reviewed } = await supabase
+    .from('bakery_reviews').select('recipe_id')
+    .eq('tenant_id', order.tenant_id)
+    .eq('customer_id', order.customer_id || reviewLink.guestReviewerId(order.order_id))
+    .in('recipe_id', recipeIds);
+  if ((reviewed || []).length >= recipeIds.length) return; // already reviewed everything
+  await orderNotify.sendReviewRequest({
+    orderId: order.order_id,
+    customerName: order.customer_name,
+    customerEmail: order.customer_email,
+    customerPhone: order.customer_phone,
+    notificationPreference: order.notification_preference,
+    url
+  });
+};
+
 // PATCH: Update order status
 router.patch('/:orderId/status', requireBaker(supabase), async (req, res) => {
   if (!supabase) {
     return res.status(500).json({ error: 'Database connection not configured' });
   }
   const { status } = req.body;
+  if (!['PENDING', 'READY', 'SHIPPED', 'COMPLETED', 'CANCELLED'].includes(status)) {
+    return res.status(400).json({ error: 'Unknown order status' });
+  }
   try {
-    const query = supabase
+    const { data: before } = await supabase
+      .from('bakery_orders').select('status')
+      .eq('order_id', req.params.orderId).eq('tenant_id', req.bakerTenantId).maybeSingle();
+
+    const { data, error } = await supabase
       .from('bakery_orders')
       .update({ status })
-      .eq('order_id', req.params.orderId);
-
-    if (req.tenantId) query.eq('tenant_id', req.tenantId);
-
-    const { data, error } = await query.select();
+      .eq('order_id', req.params.orderId)
+      .eq('tenant_id', req.bakerTenantId)
+      .select();
 
     if (error) throw error;
+
+    // Picked up: ask how it was (once, and not for items they've reviewed).
+    if (status === 'COMPLETED' && before && before.status !== 'COMPLETED' && data && data[0]) {
+      sendReviewRequest(data[0]).catch(err => console.warn('[Reviews] review request failed:', err.message));
+    }
     res.json(data[0]);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update order status' });

@@ -1,10 +1,32 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { Review, Recipe } from '../logic/bakers-math';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
 import { TenantService } from './tenant.service';
 import { environment } from '../../environments/environment';
 import { logger } from '../utils/logger';
 import { RecipeService } from './recipe.service';
+
+/** What the signed-in customer sends; the server adds who they are. */
+export interface NewReview {
+  recipeId: string;
+  rating: number;
+  comment: string;
+}
+
+/** One item on a review link's page (from the "how was it?" message). */
+export interface ReviewLinkItem {
+  recipeId: string;
+  name: string;
+  imageUrl: string | null;
+  review: { rating: number; comment: string } | null;
+}
+
+export interface ReviewLinkOrder {
+  orderId: string;
+  firstName: string;
+  items: ReviewLinkItem[];
+}
 
 @Injectable({
   providedIn: 'root'
@@ -14,6 +36,8 @@ export class ReviewService {
   private tenantService = inject(TenantService);
   private apiUrl = environment.apiUrl + '/orders';
   private allReviews = signal<Review[]>([]);
+  /** Items the signed-in customer has ordered, so may review. */
+  private eligible = signal<ReadonlySet<string>>(new Set<string>());
 
   private get headers() {
     const slug = this.tenantService.tenant()?.slug || 'thedailydough';
@@ -80,32 +104,42 @@ export class ReviewService {
     return computed(() => this.allReviews().filter(r => r.customerId === customerId).length);
   }
 
-  addReview(review: Review) {
-    this.http.post<any>(`${this.apiUrl}/reviews`, review, { headers: this.headers }).subscribe({
-      next: (formatted: Review) => {
-        this.allReviews.update(prev => [...prev, formatted]);
-        /*
-        try {
-          localStorage.setItem('bakery_reviews', JSON.stringify(this.allReviews()));
-        } catch (e) {
-          console.warn('Failed to save reviews to localStorage (quota exceeded)', e);
-        }
-        */
-        this.updateRecipeAverage(formatted.recipeId);
-      },
-      error: (err) => {
-        console.error('Failed to save review to DB, saving locally', err);
-        this.allReviews.update(prev => [...prev, review]);
-        /*
-        try {
-          localStorage.setItem('bakery_reviews', JSON.stringify(this.allReviews()));
-        } catch (e) {
-          console.warn('Failed to save reviews to localStorage (quota exceeded)', e);
-        }
-        */
-        this.updateRecipeAverage(review.recipeId);
-      }
+  canReview(recipeId: string | undefined): boolean {
+    return !!recipeId && this.eligible().has(recipeId);
+  }
+
+  /** Load which items the signed-in customer has ordered (and so can review). */
+  loadEligible(): void {
+    this.http.get<{ recipeIds: string[] }>(`${this.apiUrl}/reviews/eligible`, { headers: this.headers }).subscribe({
+      next: ({ recipeIds }) => this.eligible.set(new Set<string>(recipeIds)),
+      error: () => this.eligible.set(new Set<string>())
     });
+  }
+
+  clearEligible(): void {
+    this.eligible.set(new Set<string>());
+  }
+
+  /** Save a review (one per item; a second replaces the first). Errors reach the caller. */
+  addReview(review: NewReview): Observable<Review> {
+    return this.http.post<Review>(`${this.apiUrl}/reviews`, review, { headers: this.headers }).pipe(
+      tap((saved: Review) => this.upsertLocal(saved))
+    );
+  }
+
+  getReviewLink(orderId: string, token: string): Observable<ReviewLinkOrder> {
+    return this.http.get<ReviewLinkOrder>(`${this.apiUrl}/review-link/${encodeURIComponent(orderId)}`, { headers: this.headers, params: { t: token } });
+  }
+
+  submitReviewLink(orderId: string, token: string, review: NewReview): Observable<Review> {
+    return this.http.post<Review>(`${this.apiUrl}/review-link/${encodeURIComponent(orderId)}`, review, { headers: this.headers, params: { t: token } }).pipe(
+      tap((saved: Review) => this.upsertLocal(saved))
+    );
+  }
+
+  private upsertLocal(saved: Review): void {
+    this.allReviews.update(prev => [...prev.filter(r => r.id !== saved.id), saved]);
+    this.updateRecipeAverage(saved.recipeId);
   }
 
   deleteReview(reviewId: string) {

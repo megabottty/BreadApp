@@ -184,3 +184,9 @@ textarea:focus {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.review-error {
+  color: #B3412F;
+  font-size: 0.9rem;
+  margin: 0 0 0.75rem;
+}

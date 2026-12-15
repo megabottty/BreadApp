@@ -170,6 +170,15 @@ export class StorefrontComponent implements OnInit {
         this.recipeService.loadRecipes();
       }
     });
+
+    // Reviews are for things you've ordered: find out which, once signed in.
+    effect(() => {
+      if (this.tenantService.tenant() && this.authService.isAuthenticated() && !this.authService.isBaker()) {
+        this.reviewService.loadEligible();
+      } else {
+        this.reviewService.clearEligible();
+      }
+    });
   }
 
   ngOnInit(): void {

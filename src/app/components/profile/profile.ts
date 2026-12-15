@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
@@ -303,28 +304,21 @@ export class ProfileComponent implements OnInit {
     const recipeId = this.reviewingRecipeId();
     if (!user || !recipeId) return;
 
-    const review: Review = {
-      id: Date.now().toString(),
-      recipeId: recipeId,
-      customerId: user.id,
-      customerName: user.name,
-      rating: this.reviewRating(),
-      comment: this.reviewComment(),
-      date: new Date().toISOString()
-    };
-
-    this.reviewService.addReview(review);
-    this.reviewingOrderId.set(null);
-    this.reviewingRecipeId.set(null);
-
-    // Refresh reviews count or perks if necessary
-    // this.reviewsCount() is already a computed from reviewService.getUserReviewsCount
-
-    if (this.reviewService.getUserReviewsCount(user.id)() % 10 === 0 && this.reviewService.getUserReviewsCount(user.id)() > 0) {
-      this.modalService.showAlert('Congratulations! You\'ve earned a FREE LOAF for leaving 10 reviews! (Contact baker to claim)', 'Loyalty Perk!', 'success');
-    } else {
-      this.modalService.showAlert('Thank you for your review!', 'Review Submitted', 'success');
-    }
+    this.reviewService.addReview({ recipeId, rating: this.reviewRating(), comment: this.reviewComment() }).subscribe({
+      next: (_saved: Review) => {
+        this.reviewingOrderId.set(null);
+        this.reviewingRecipeId.set(null);
+        const count = this.reviewService.getUserReviewsCount(user.id)();
+        if (count > 0 && count % 10 === 0) {
+          this.modalService.showAlert('Congratulations! You\'ve earned a FREE LOAF for leaving 10 reviews! (Contact baker to claim)', 'Loyalty Perk!', 'success');
+        } else {
+          this.modalService.showAlert('Thank you for your review!', 'Review Submitted', 'success');
+        }
+      },
+      error: (err: HttpErrorResponse) => {
+        this.modalService.showAlert((err.error && err.error.error) || 'We couldn\'t save your review. Please try again.', 'Review not saved', 'error');
+      }
+    });
   }
 
   cancelReview() {

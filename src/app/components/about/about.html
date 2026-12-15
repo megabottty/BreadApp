@@ -48,6 +48,20 @@
     </div>
   </section>
 
+  @if (testimonials.length > 0) {
+    <section class="testimonials-section" aria-labelledby="testimonials-heading">
+      <h2 id="testimonials-heading">Kind words</h2>
+      <div class="testimonial-grid">
+        @for (t of testimonials; track t.quote) {
+          <figure class="testimonial card">
+            <blockquote>“{{ t.quote }}”</blockquote>
+            <figcaption>— {{ t.name }}@if (t.item) {<span class="testimonial-item">, on the {{ t.item }}</span>}</figcaption>
+          </figure>
+        }
+      </div>
+    </section>
+  }
+
   <section class="values-section card">
     <h2>What I care about</h2>
     <div class="values-grid">

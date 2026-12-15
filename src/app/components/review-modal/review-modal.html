@@ -4,7 +4,7 @@
 
     <header>
       <h2>Review {{product.name}}</h2>
-      <p>Share your thoughts with the community!</p>
+      <p>Thanks for ordering! Your honest thoughts help other neighbors.</p>
     </header>
 
     <div class="rating-selector">
@@ -31,9 +31,13 @@
         placeholder="What did you love about this loaf?"></textarea>
     </div>
 
+    @if (error(); as message) {
+      <p class="review-error" role="alert">{{ message }}</p>
+    }
+
     <div class="modal-footer">
       <button class="btn-cancel" (click)="close.emit()">Cancel</button>
-      <button class="btn-submit" (click)="submitReview()" [disabled]="!comment()">Submit Review</button>
+      <button class="btn-submit" (click)="submitReview()" [disabled]="!comment().trim() || saving()">{{ saving() ? 'Saving…' : 'Submit Review' }}</button>
     </div>
   </div>
 </div>
