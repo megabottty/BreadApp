@@ -87,7 +87,8 @@ export class ProductCustomizationModalComponent {
     if (!product) return [];
 
     const productName = (product.name || '').toLowerCase();
-    const isMonkeyBread = productName.includes('monkey');
+    // Pull-apart breads (monkey, star) are never sliced or double baked.
+    const isMonkeyBread = productName.includes('monkey') || productName.includes('star bread');
     // Match "roll"/"rolls" as a whole word only, so bread names like
     // "Rolled in Oats Sourdough Bread" (which contain "roll" as a substring
     // of "Rolled") don't get misidentified as cinnamon rolls.

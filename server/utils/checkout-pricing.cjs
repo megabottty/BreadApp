@@ -39,7 +39,8 @@ const roundMoney = (n) => Math.round((Number(n) || 0) * 100) / 100;
  */
 const resolveAddons = (recipe) => {
   const name = String(recipe.name || '').toLowerCase();
-  const isMonkeyBread = name.includes('monkey');
+  // Pull-apart breads (monkey, star) are never sliced or double baked.
+  const isMonkeyBread = name.includes('monkey') || name.includes('star bread');
   const isRoll = /\brolls?\b/.test(name);
   const isCinnamonRoll = isRoll && name.includes('cinnamon');
   // Must match STARTER_PRODUCT_NAME in src/app/logic/starter-product.ts.

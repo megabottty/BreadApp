@@ -295,6 +295,33 @@ const PRODUCTS = [
     bakeMinutes: 0,
     price: 15,
     photo: null // the user will send one
+  },
+  {
+    name: 'Cinnamon Sugar Star Bread',
+    category: 'SPECIAL', // the Experimental tab
+    flavorProfile: 'SWEET',
+    description: "A showpiece for the season: soft, buttery sourdough made with my starter, layered with cinnamon sugar, then cut, twisted and shaped by hand into a star. Finished with a snowy dusting of powdered sugar. Pull it apart petal by petal — it's as much art as it is bread, and it makes a gorgeous centerpiece for the holiday table.",
+    batchYield: 1,
+    // Dough + cinnamon sugar filling, combined. Egg-yolk wash is too little to count.
+    batch: [
+      ['All-Purpose Flour', 540, 'FLOUR'],
+      ['Milk', 180],
+      ['Butter', 155], // 113 dough + 42 filling
+      ['Sugar', 150], // 50 dough + 100 filling
+      ['Egg', 100], // 2 large
+      ['Starter', 100, 'LEVAIN'],
+      ['Salt', 6, 'SALT'],
+      ['Vanilla Extract', 4],
+      ['Cinnamon', 4],
+      ['powdered sugar', 15] // dusting on top
+    ],
+    itemWeightGrams: 1100,
+    servingSizeGrams: 80,
+    prepMinutes: 0,
+    bakeMinutes: 25,
+    price: 30, // sold whole; priced for the shaping work, not ingredients
+    // Cropped to the bread on its board (the original showed the baker's feet).
+    photo: null // uploaded 2026-12-15 (cropped from the baker's photo)
   }
 ];
 

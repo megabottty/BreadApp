@@ -55,6 +55,10 @@ describe('priceLines', () => {
     expect(resolveAddons({ name: "Bernie's Sourdough Starter", category: 'BREAD' })).toEqual([]);
   });
 
+  it('never offers slicing on star bread', () => {
+    expect(resolveAddons({ name: 'Cinnamon Sugar Star Bread', category: 'SPECIAL' })).toEqual([]);
+  });
+
   it('never offers slicing on monkey bread', () => {
     expect(resolveAddons(recipes.get('r-monkey'))).toEqual([]);
   });
