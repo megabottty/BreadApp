@@ -3,7 +3,12 @@
 
   @if (items().length === 0) {
     <div class="empty-cart" role="status">
-      <p>Your bag is empty. Head to the storefront to find something delicious!</p>
+      @if (lastVenmoUrl(); as venmoUrl) {
+        <p>Thanks! Your order is in. Send your Venmo payment when you're ready:</p>
+        <a class="btn-primary btn-venmo" [href]="venmoUrl" target="_blank" rel="noopener">Pay with Venmo</a>
+      } @else {
+        <p>Your bag is empty. Head to the storefront to find something delicious!</p>
+      }
       <button class="btn-primary" routerLink="/front">Back to Store</button>
     </div>
   } @else {
@@ -222,22 +227,29 @@
           </div>
           <div class="section-body">
             <div class="payment-choices" role="radiogroup" aria-label="Payment method">
-              <label class="payment-choice" [class.selected]="!payAtPickup()">
-                <input type="radio" name="paymentMethod" value="card" [checked]="!payAtPickup()" (change)="payAtPickup.set(false)">
-                <span class="choice-text">
-                  <strong>💳 Card now</strong>
-                  <small>Secure checkout with Stripe</small>
-                </span>
-              </label>
               @if (!hasSubscription()) {
-                <label class="payment-choice" [class.selected]="payAtPickup()">
-                  <input type="radio" name="paymentMethod" value="pickup" [checked]="payAtPickup()" (change)="payAtPickup.set(true)">
+                <label class="payment-choice" [class.selected]="paymentChoice() === 'VENMO'">
+                  <input type="radio" name="paymentMethod" value="venmo" [checked]="paymentChoice() === 'VENMO'" (change)="paymentChoice.set('VENMO')">
                   <span class="choice-text">
-                    <strong>🏡 At pickup</strong>
-                    <small>Cash or card when you collect</small>
+                    <strong>💸 Venmo <span class="no-fee">No fee</span></strong>
+                    <small>Send it to &#64;megan-muirhead after you order. We'll give you a link.</small>
+                  </span>
+                </label>
+                <label class="payment-choice" [class.selected]="paymentChoice() === 'PICKUP'">
+                  <input type="radio" name="paymentMethod" value="pickup" [checked]="paymentChoice() === 'PICKUP'" (change)="paymentChoice.set('PICKUP')">
+                  <span class="choice-text">
+                    <strong>🏡 At pickup <span class="no-fee">No fee for cash</span></strong>
+                    <small>Cash when you collect, or card (+3% + $1 processing fee)</small>
                   </span>
                 </label>
               }
+              <label class="payment-choice" [class.selected]="paysByCard()">
+                <input type="radio" name="paymentMethod" value="card" [checked]="paysByCard()" (change)="paymentChoice.set('CARD')">
+                <span class="choice-text">
+                  <strong>💳 Card now</strong>
+                  <small>Secure checkout with Stripe · +3% + $1 processing fee</small>
+                </span>
+              </label>
             </div>
             @if (hasSubscription()) {
               <p class="section-hint">Subscriptions are charged weekly by card, so pay-at-pickup isn't available for this bag.</p>
@@ -316,6 +328,12 @@
           <div class="summary-row discount">
             <span>Loyalty reward</span>
             <span>-{{cartService.loyaltyDiscount() | currency}}</span>
+          </div>
+        }
+        @if (cartService.cardFee() > 0) {
+          <div class="summary-row">
+            <span>Card processing fee</span>
+            <span>{{ cartService.cardFee() | currency }}</span>
           </div>
         }
         @if (cartService.salesTax() > 0) {

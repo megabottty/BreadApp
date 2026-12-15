@@ -56,8 +56,13 @@ export interface CheckoutCustomer {
   notificationPreference: 'SMS' | 'EMAIL' | 'BOTH';
 }
 
+/** How the customer pays. Venmo and pickup are pay-later; card goes to Stripe. */
+export type PaymentChoice = 'VENMO' | 'PICKUP' | 'CARD';
+
 export interface CheckoutRequest {
   lines: CheckoutLine[];
+  /** Pay-later orders only: Venmo or at pickup. */
+  paymentMethod?: Exclude<PaymentChoice, 'CARD'>;
   pickupDate: string;
   promoCode?: string;
   customer: CheckoutCustomer;
@@ -75,6 +80,11 @@ export interface CheckoutQuote {
   /** Sales tax in dollars, already included in `total`. */
   tax?: number;
   total: number;
+  /** Paying by card instead: the 3% + $1 processing fee, the tax (a cent may
+   * differ when a promo applies) and the total including the fee. */
+  cardFee?: number;
+  cardTax?: number;
+  cardTotal?: number;
   promo: { code: string; description: string | null } | null;
 }
 
@@ -144,7 +154,16 @@ export class CartService {
   /** Discounts are decided by the server (promo codes from the dashboard). */
   promoDiscount = computed((): number => this.serverQuote()?.promoDiscount ?? 0);
   loyaltyDiscount = computed((): number => this.serverQuote()?.loyaltyDiscount ?? 0);
-  salesTax = computed((): number => this.serverQuote()?.tax ?? 0);
+  /** Venmo first: no fee, and the bakery's preferred way to be paid. */
+  paymentChoice = signal<PaymentChoice>('VENMO');
+  /** Subscriptions are always charged weekly by card. */
+  private hasSubscriptionLines = computed((): boolean => this.cartItems().some(item => !!item.isSubscription));
+  paysByCard = computed((): boolean => this.hasSubscriptionLines() || this.paymentChoice() === 'CARD');
+  cardFee = computed((): number => (this.paysByCard() ? this.serverQuote()?.cardFee ?? 0 : 0));
+  salesTax = computed((): number => {
+    const quote = this.serverQuote();
+    return (this.paysByCard() ? quote?.cardTax : undefined) ?? quote?.tax ?? 0;
+  });
   salesTaxRate = computed((): number => this.serverQuote()?.taxRate ?? 0);
 
   totalWeight = computed(() =>
@@ -171,7 +190,7 @@ export class CartService {
     // The server's total is what gets charged; the local sum is only a
     // placeholder while the quote loads (and matches it when prices are current).
     const quote = this.serverQuote();
-    if (quote) return quote.total;
+    if (quote) return this.paysByCard() ? quote.cardTotal ?? quote.total : quote.total;
     return Math.max(0, itemsTotal + this.shippingCost());
   });
 
@@ -255,7 +274,7 @@ export class CartService {
 
   /** Pay at pickup: the server prices the bag and returns the new order's ID. */
   placePayAtPickupOrder(request: CheckoutRequest) {
-    return this.http.post<{ orderId: string; totalPrice: number; duplicate?: boolean }>(this.apiUrl, request, { headers: this.headers });
+    return this.http.post<{ orderId: string; totalPrice: number; duplicate?: boolean; venmoHandle?: string; venmoUrl?: string }>(this.apiUrl, request, { headers: this.headers });
   }
 
   createCheckoutSession(request: CheckoutRequest) {

@@ -245,6 +245,7 @@
             <p><strong>Name:</strong> {{order.customerName}}</p>
             <p><strong>Phone:</strong> {{order.customerPhone}}</p>
             <p><strong>Status:</strong> {{order.status}}</p>
+            <p><strong>Payment:</strong> {{ paymentLabel(order) }}</p>
             <button class="btn-small btn-outline" (click)="contactCustomer(order)">📲 Send SMS</button>
           </div>
 

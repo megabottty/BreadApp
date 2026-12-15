@@ -218,6 +218,17 @@ export class OrdersManagerComponent implements OnInit {
     });
   }
 
+  /** How the order is (or will be) paid, for the order details. */
+  paymentLabel(order: Order): string {
+    const total = `$${(Number(order.totalPrice) || 0).toFixed(2)}`;
+    if (order.paymentStatus === 'PAID') {
+      const card = order.paymentMethod?.brand ? ` (${order.paymentMethod.brand} ending ${order.paymentMethod.last4})` : '';
+      return `Paid ${total} by card${card}`;
+    }
+    if (order.paymentMethod?.type === 'VENMO') return `Venmo, ${total} (check it arrived)`;
+    return `At pickup, ${total} cash (or + 3% + $1 by card)`;
+  }
+
   ngOnInit(): void {
   }
 

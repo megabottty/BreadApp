@@ -337,6 +337,8 @@ CREATE TABLE IF NOT EXISTS bakery_supply_plan_items (
 -- subtotal is before discount and tax. Idempotent.
 ALTER TABLE bakery_orders ADD COLUMN IF NOT EXISTS subtotal DECIMAL(10,2);
 ALTER TABLE bakery_orders ADD COLUMN IF NOT EXISTS tax_amount DECIMAL(10,2) DEFAULT 0;
+-- Card processing fee (3% + $1, card payments only), included in total_price.
+ALTER TABLE bakery_orders ADD COLUMN IF NOT EXISTS processing_fee DECIMAL(10,2) DEFAULT 0;
 
 -- 14. Tax Settings Table
 CREATE TABLE IF NOT EXISTS bakery_tax_settings (

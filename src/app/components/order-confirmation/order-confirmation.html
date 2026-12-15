@@ -49,6 +49,12 @@
       </div>
 
       <div class="totals">
+        @if (o.processingFee) {
+          <div class="total-row">
+            <span>Card processing fee</span>
+            <span>{{ o.processingFee | currency }}</span>
+          </div>
+        }
         @if (o.taxAmount) {
           <div class="total-row">
             <span>Sales tax</span>

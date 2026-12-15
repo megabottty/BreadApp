@@ -1321,3 +1321,21 @@ label.checkbox-label:has(input:checked) {
   color: #A65D45;
   font-weight: 700;
 }
+
+.no-fee {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #E7EDDD;
+  color: #4F5B41;
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.empty-cart .btn-venmo {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  text-decoration: none;
+}

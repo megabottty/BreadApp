@@ -137,4 +137,28 @@ describe('buildSessionParams', () => {
     expect(Object.values(params.metadata).every(v => String(v).length <= 500)).toBe(true);
     expect(params.metadata.customerId).toBe('guest');
   });
+
+  it('adds the untaxed card fee line, and taxes the bread lines', () => {
+    const params = buildSessionParams({
+      quote: { ...quote, cardFee: 1.62, cardFeeParts: { recurring: 0, oneTime: 1.62 } },
+      tenantId: 't1', customerId: null, frontendUrl: 'https://shop.example', couponId: null, taxRateId: 'txr_1'
+    });
+    expect(params.line_items[0].tax_rates).toEqual(['txr_1']);
+    const fee = params.line_items[1];
+    expect(fee).toMatchObject({ quantity: 1, price_data: { unit_amount: 162, product_data: { name: 'Card processing fee', metadata: { fee: 'card' } } } });
+    expect(fee.tax_rates).toBeUndefined();
+    expect(params.metadata.cardFee).toBe('1.62');
+  });
+
+  it('repeats the fee weekly for subscriptions', () => {
+    const sub = {
+      ...quote,
+      hasSubscription: true,
+      lines: [{ ...quote.lines[0], isSubscription: true }],
+      cardFee: 1.74, cardFeeParts: { recurring: 1.74, oneTime: 0 }
+    };
+    const params = buildSessionParams({ quote: sub, tenantId: 't1', customerId: 'u1', frontendUrl: 'https://shop.example', couponId: null });
+    const fee = params.line_items.find(li => li.price_data.product_data.metadata.fee);
+    expect(fee.price_data).toMatchObject({ unit_amount: 174, recurring: { interval: 'week' } });
+  });
 });

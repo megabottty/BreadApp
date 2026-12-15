@@ -7,6 +7,7 @@ const pantry = require('../utils/pantry.cjs');
 const ssrCache = require('../utils/ssr-cache.cjs');
 const { requireCustomer, requireBaker, isBakerOf, optionalUser, bakerTenantOf } = require('../utils/auth.cjs');
 const pricing = require('../utils/checkout-pricing.cjs');
+const venmo = require('../utils/venmo.cjs');
 const { normalizePhone } = require('../utils/phone.cjs');
 const bakerNotify = require('../utils/baker-notify.cjs');
 const subscriptions = require('../utils/subscriptions.cjs');
@@ -199,6 +200,8 @@ router.post('/', async (req, res) => {
       if (quote.hasSubscription) {
         return res.status(400).json({ error: 'Weekly subscriptions are paid by card. Please choose card payment.' });
       }
+      // Pay later, by Venmo or at pickup (cash, or card + fee in person).
+      const payLater = req.body && req.body.paymentMethod === 'VENMO' ? 'VENMO' : 'PICKUP';
       orderData = {
         id: quote.orderId,
         customerId: user ? user.id : 'guest',
@@ -216,6 +219,7 @@ router.post('/', async (req, res) => {
         totalPrice: quote.total,
         subtotal: quote.subtotal,
         taxAmount: quote.tax,
+        paymentMethod: { type: payLater },
         promoCode: quote.promo ? quote.promo.code : null,
         discountApplied: quote.discount
       };
@@ -281,7 +285,8 @@ router.post('/', async (req, res) => {
         items: orderData.items,
         pickupDate: orderData.pickupDate,
         total: orderData.totalPrice,
-        paid: orderData.paymentStatus === 'PAID'
+        paid: orderData.paymentStatus === 'PAID',
+        method: orderData.paymentMethod && orderData.paymentMethod.type
       })
     }).catch(err => console.warn('[BakerNotify] newOrder failed:', err.message));
 
@@ -306,7 +311,11 @@ router.post('/', async (req, res) => {
       message: 'Order saved to the cloud! ☁️🥖',
       order: data[0],
       orderId: orderData.id,
-      totalPrice: orderData.totalPrice
+      totalPrice: orderData.totalPrice,
+      ...(orderData.paymentMethod && orderData.paymentMethod.type === 'VENMO' ? {
+        venmoHandle: venmo.venmoHandle(),
+        venmoUrl: venmo.venmoPayUrl(orderData.totalPrice, orderData.id)
+      } : {})
     });
   } catch (error) {
     if (error instanceof pricing.CheckoutError) {
@@ -1212,6 +1221,8 @@ function formatOrderRow(data) {
       promoCode: data.promo_code,
       discountApplied: data.discount_applied,
       taxAmount: Number(data.tax_amount) || 0,
+      processingFee: Number(data.processing_fee) || 0,
+      paymentStatus: data.payment_status || 'PENDING',
       paymentMethod: data.payment_method || null,
       createdAt: data.created_at
     };
@@ -1260,6 +1271,8 @@ router.get('/', requireBaker(supabase), async (req, res) => {
       promoCode: order.promo_code,
       discountApplied: order.discount_applied,
       taxAmount: Number(order.tax_amount) || 0,
+      processingFee: Number(order.processing_fee) || 0,
+      paymentStatus: order.payment_status || 'PENDING',
       paymentMethod: order.payment_method || null,
       createdAt: order.created_at
     }));

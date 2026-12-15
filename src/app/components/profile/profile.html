@@ -32,7 +32,11 @@
                   <div class="detail-item">
                     <strong>Payment</strong>
                     <span class="payment-info">
-                      <span class="card-brand">{{order.paymentMethod.brand}}</span> •••• {{order.paymentMethod.last4}}
+                      @if (order.paymentMethod.brand) {
+                        <span class="card-brand">{{order.paymentMethod.brand}}</span> •••• {{order.paymentMethod.last4}}
+                      } @else {
+                        {{ order.paymentMethod.type === 'VENMO' ? 'Venmo' : 'At pickup' }}
+                      }
                     </span>
                   </div>
                 }

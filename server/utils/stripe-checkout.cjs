@@ -58,7 +58,8 @@ const buildSessionParams = ({ quote, tenantId, customerId, frontendUrl, couponId
     notes: meta(quote.customer.notes),
     promoCode: quote.promo ? quote.promo.code : '',
     discountApplied: String(quote.discount),
-    subtotal: String(quote.subtotal)
+    subtotal: String(quote.subtotal),
+    cardFee: String(quote.cardFee || 0)
   };
   // Exempt lines (by category) get no tax rate; see computeTax.
 
@@ -90,6 +91,22 @@ const buildSessionParams = ({ quote, tenantId, customerId, frontendUrl, couponId
     }
   }));
 
+  // Card processing fee (checkout-pricing cardFeeFor): untaxed, marked so
+  // readOrderItems leaves it out of the baked items. In a subscription bag
+  // the recurring part repeats every week.
+  const feeLine = (amount, recurring) => ({
+    quantity: 1,
+    price_data: {
+      currency: 'usd',
+      unit_amount: cents(amount),
+      ...(recurring ? { recurring: { interval: 'week' } } : {}),
+      product_data: { name: 'Card processing fee', metadata: { fee: 'card' } }
+    }
+  });
+  const parts = quote.cardFeeParts || { recurring: 0, oneTime: quote.cardFee || 0 };
+  if (parts.recurring > 0 && mode === 'subscription') lineItems.push(feeLine(parts.recurring, true));
+  if (parts.oneTime > 0) lineItems.push(feeLine(parts.oneTime, false));
+
   return {
     mode,
     payment_method_types: ['card'],
@@ -110,6 +127,7 @@ const readOrderItems = async (stripe, session) => {
   for (const li of result.data || []) {
     const product = li.price && typeof li.price.product === 'object' ? li.price.product : null;
     const pm = (product && product.metadata) || {};
+    if (pm.fee) continue; // the card processing fee isn't a baked item
     const packCount = Number(li.quantity) || 1;
     const packSize = Number(pm.packSize) || 1;
     items.push({
@@ -201,6 +219,7 @@ const fulfillCheckoutSession = async (deps, session) => {
     totalPrice: (session.amount_total || 0) / 100,
     subtotal: Number(md.subtotal || 0) || null,
     taxAmount: (session.total_details?.amount_tax || 0) / 100,
+    processingFee: Number(md.cardFee || 0),
     promoCode: md.promoCode || null,
     discountApplied: Number(md.discountApplied || 0),
     paymentStatus: 'PAID'
@@ -219,7 +238,8 @@ const fulfillCheckoutSession = async (deps, session) => {
         customer_email: order.customerEmail,
         notification_preference: order.notificationPreference,
         subtotal: order.subtotal,
-        tax_amount: order.taxAmount
+        tax_amount: order.taxAmount,
+        processing_fee: order.processingFee
       } : {}),
       customer_id: order.customerId,
       total_price: order.totalPrice,

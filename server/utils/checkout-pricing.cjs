@@ -16,6 +16,10 @@ const MAX_LINES = 30;
 const LEAD_DAYS = 2;
 const LOYALTY_DISCOUNT = 8;
 const LOYALTY_ORDER_THRESHOLD = 10;
+// Card processing fee: card payments cost the bakery $2 + 3%; the customer
+// covers 3% + $1 and the bakery absorbs the rest. Venmo and cash: no fee.
+const CARD_FEE_RATE = 0.03;
+const CARD_FEE_FLAT = 1;
 
 class CheckoutError extends Error {
   constructor(message, status = 400) {
@@ -382,17 +386,40 @@ const loadTaxSettings = async (supabase, tenantId) => {
 const isTaxableLine = (line, settings) => !(settings?.tax_exempt_categories || [])
   .some(c => String(c).toUpperCase() === String(line.category || '').toUpperCase());
 
-const computeTax = ({ lines, subtotal, discount = 0, settings }) => {
+const computeTax = ({ lines, subtotal, discount = 0, settings, untaxedExtra = 0 }) => {
   const rate = settings && settings.collect_sales_tax ? Number(settings.sales_tax_rate) || 0 : 0;
   if (rate <= 0 || !(subtotal > 0)) return { taxRate: 0, tax: 0 };
   // Per line, rounded to the cent, the way Stripe's tax rates work, so the
   // bag shows exactly what the card is charged. The discount comes off the
-  // whole bag, so each line carries its proportional share of it.
-  const share = Math.min(Number(discount) || 0, subtotal) / subtotal;
+  // whole bag, so each line carries its proportional share of it. On Stripe
+  // the card fee line (untaxedExtra) takes a share of the discount too.
+  const share = Math.min(Number(discount) || 0, subtotal) / (subtotal + (Number(untaxedExtra) || 0));
   const tax = lines
     .filter(l => isTaxableLine(l, settings))
     .reduce((sum, l) => sum + roundMoney(Math.max(0, l.lineTotal * (1 - share)) * rate / 100), 0);
   return { taxRate: rate, tax: roundMoney(tax) };
+};
+
+/** 3% + $1 of what the customer would otherwise pay. */
+const computeCardFee = (amount) => roundMoney(CARD_FEE_FLAT + CARD_FEE_RATE * Math.max(0, Number(amount) || 0));
+
+/**
+ * The card fee, split for Stripe. A one-time bag: one fee on the whole
+ * total. A bag with weekly lines: the recurring part (+ the $1) repeats on
+ * every weekly charge; one-time lines add 3% to the first charge only.
+ * Returns { cardFee, recurringFee, oneTimeFee }.
+ */
+const cardFeeFor = ({ lines, subtotal, discount, tax, taxRate, settings }) => {
+  if (!lines.some(l => l.isSubscription)) {
+    const fee = computeCardFee(subtotal - discount + tax);
+    return { cardFee: fee, recurringFee: 0, oneTimeFee: fee };
+  }
+  const gross = (l) => l.lineTotal * (1 + (isTaxableLine(l, settings) ? taxRate / 100 : 0));
+  const weekly = lines.filter(l => l.isSubscription).reduce((sum, l) => sum + gross(l), 0);
+  const once = lines.filter(l => !l.isSubscription).reduce((sum, l) => sum + gross(l), 0);
+  const recurringFee = computeCardFee(weekly);
+  const oneTimeFee = roundMoney(CARD_FEE_RATE * once);
+  return { cardFee: roundMoney(recurringFee + oneTimeFee), recurringFee, oneTimeFee };
 };
 
 /**
@@ -423,6 +450,12 @@ const quoteCheckout = async (supabase, tenantId, body, { customerId, normalizePh
   const discount = computeDiscount({ promo, lines: priced.lines, subtotal: priced.subtotal, loyaltyEligible });
   const taxSettings = await loadTaxSettings(supabase, tenantId);
   const { taxRate, tax } = computeTax({ lines: priced.lines, subtotal: priced.subtotal, discount: discount.discount, settings: taxSettings });
+  // Paying by card adds the processing fee, and on Stripe the fee line shares
+  // the promo discount, which nudges the tax by a cent or so.
+  const fee = cardFeeFor({ lines: priced.lines, subtotal: priced.subtotal, discount: discount.discount, tax, taxRate, settings: taxSettings });
+  const cardTax = computeTax({
+    lines: priced.lines, subtotal: priced.subtotal, discount: discount.discount, settings: taxSettings, untaxedExtra: fee.cardFee
+  }).tax;
 
   return {
     ...priced,
@@ -433,6 +466,11 @@ const quoteCheckout = async (supabase, tenantId, body, { customerId, normalizePh
     taxRate,
     tax,
     total: roundMoney(priced.subtotal - discount.discount + tax),
+    // What paying by card costs instead: same items, plus the fee.
+    cardFee: fee.cardFee,
+    cardFeeParts: { recurring: fee.recurringFee, oneTime: fee.oneTimeFee },
+    cardTax,
+    cardTotal: roundMoney(priced.subtotal - discount.discount + cardTax + fee.cardFee),
     pickupDate: body.pickupDate,
     customer,
     orderId: newOrderId(body.attemptKey)
@@ -455,6 +493,8 @@ module.exports = {
   quoteCheckout,
   loadTaxSettings,
   computeTax,
+  computeCardFee,
+  cardFeeFor,
   roundMoney,
   LOYALTY_DISCOUNT
 };

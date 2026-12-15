@@ -491,13 +491,16 @@ export interface Order {
   paymentStatus?: 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
   subtotal?: number; // Added for tax calculation
   taxAmount?: number; // Sales tax charged, already included in totalPrice
+  processingFee?: number; // Card processing fee, already included in totalPrice
   totalPrice: number;
   promoCode?: string;
   discountApplied?: number;
   shippingCost: number;
+  /** A card ({ brand, last4 }) or a pay-later choice ({ type }). */
   paymentMethod?: {
-    brand: string;
-    last4: string;
+    brand?: string;
+    last4?: string;
+    type?: 'VENMO' | 'PICKUP';
   };
   createdAt: string;
 }

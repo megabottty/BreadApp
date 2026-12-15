@@ -32,7 +32,10 @@ export class CartComponent implements OnInit {
   notes = this.cartService.notes;
 
   pickupDate = this.cartService.pickupDate;
-  payAtPickup = signal<boolean>(false);
+  paymentChoice = this.cartService.paymentChoice;
+  paysByCard = this.cartService.paysByCard;
+  /** After a Venmo order: one tap opens Venmo with the amount and order number. */
+  lastVenmoUrl = signal<string | null>(null);
 
   guestName = signal<string>('');
   guestPhone = signal<string>('');
@@ -95,8 +98,9 @@ export class CartComponent implements OnInit {
   checkoutLabel = computed(() => {
     const total = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(this.totalPrice());
     if (this.hasSubscription()) return `Start subscription · ${total}`;
-    if (this.payAtPickup()) return `Place order · pay ${total} at pickup`;
-    return `Pay ${total}`;
+    if (this.paymentChoice() === 'VENMO') return `Place order · pay ${total} by Venmo`;
+    if (this.paymentChoice() === 'PICKUP') return `Place order · pay ${total} at pickup`;
+    return `Pay ${total} by card`;
   });
 
   constructor() {
@@ -393,19 +397,25 @@ export class CartComponent implements OnInit {
 
     // Pay at pickup: the server prices and saves the order right away.
     // Never for subscriptions: a recurring order needs a card on file.
-    if (this.payAtPickup() && !this.hasSubscription()) {
-      this.cartService.placePayAtPickupOrder(request).subscribe({
+    if (!this.paysByCard()) {
+      const method = this.paymentChoice() === 'VENMO' ? 'VENMO' : 'PICKUP';
+      this.cartService.placePayAtPickupOrder({ ...request, paymentMethod: method }).subscribe({
         next: (result) => {
           this.submitting.set(false);
           this.attemptKey = this.newAttemptKey();
           const name = request.customer.name;
           const pickup = this.formatChipDate(request.pickupDate);
-          const total = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(result.totalPrice ?? this.totalPrice());
+          const amount = result.totalPrice ?? this.totalPrice();
+          const total = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+          const howToPay = method === 'VENMO'
+            ? `Please send ${total} on Venmo to @${result.venmoHandle || 'megan-muirhead'}, with your order number in the note.`
+            : `Pay ${total} in cash at pickup, or by card (+3% + $1 processing fee).`;
           this.modalService.showAlert(
-            `Thank you for your order, ${name}!\n\nConfirmation #${result.orderId}\n\nPickup: ${pickup}\nPay ${total} when you pick it up.`,
+            `Thank you for your order, ${name}!\n\nConfirmation #${result.orderId}\n\nPickup: ${pickup}\n${howToPay}`,
             'Order Confirmed',
             'success'
           );
+          if (method === 'VENMO' && result.venmoUrl) this.lastVenmoUrl.set(result.venmoUrl);
           this.cartService.clearCart();
           this.pickupDate.set('');
           this.guestName.set('');

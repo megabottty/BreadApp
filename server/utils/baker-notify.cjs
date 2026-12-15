@@ -123,12 +123,13 @@ function escapeHtml(value) {
 }
 
 /** Text for a freshly placed order (used by the order route and the Stripe webhook). */
-function newOrderText({ orderId, customerName, items, pickupDate, total, paid }) {
+function newOrderText({ orderId, customerName, items, pickupDate, total, paid, method }) {
   const lines = (items || []).map(item => `- ${item.quantity} × ${item.name}`).join('\n');
+  const how = paid ? 'paid by card' : (method === 'VENMO' ? 'paying by Venmo, not received yet' : 'pay at pickup');
   return [
     `🍞 New order #${orderId} from ${customerName || 'a customer'}`,
     pickupDate ? `Pickup: ${pickupDate}` : null,
-    total !== undefined ? `Total: $${Number(total).toFixed(2)} (${paid ? 'paid by card' : 'pay at pickup'})` : null,
+    total !== undefined ? `Total: $${Number(total).toFixed(2)} (${how})` : null,
     lines ? `\n${lines}` : null
   ].filter(Boolean).join('\n');
 }

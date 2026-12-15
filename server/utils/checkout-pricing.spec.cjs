@@ -7,7 +7,9 @@ const {
   newOrderId,
   resolveAddons,
   CheckoutError,
-  computeTax
+  computeTax,
+  computeCardFee,
+  cardFeeFor
 } = require('./checkout-pricing.cjs');
 const { normalizePhone } = require('./phone.cjs');
 
@@ -180,5 +182,39 @@ describe('computeTax', () => {
   it('charges nothing when tax collection is off or not set up', () => {
     expect(computeTax({ lines: [loaf], subtotal: 12, settings: { ...on, collect_sales_tax: false } })).toEqual({ taxRate: 0, tax: 0 });
     expect(computeTax({ lines: [loaf], subtotal: 12, settings: null })).toEqual({ taxRate: 0, tax: 0 });
+  });
+});
+
+describe('card processing fee', () => {
+  const tax3 = { collect_sales_tax: true, sales_tax_rate: 3, tax_exempt_categories: [] };
+
+  it('is 3% + $1 of what the customer would otherwise pay', () => {
+    expect(computeCardFee(15.45)).toBe(1.46);
+    expect(computeCardFee(41.2)).toBe(2.24);
+    expect(computeCardFee(0)).toBe(1);
+  });
+
+  it('is one fee for a one-time bag, after discount and tax', () => {
+    const lines = [{ category: 'BREAD', lineTotal: 40, isSubscription: false }];
+    expect(cardFeeFor({ lines, subtotal: 40, discount: 4, tax: 1.08, taxRate: 3, settings: tax3 }))
+      .toEqual({ cardFee: computeCardFee(37.08), recurringFee: 0, oneTimeFee: computeCardFee(37.08) });
+  });
+
+  it('puts the $1 on the weekly part of a subscription bag', () => {
+    const lines = [
+      { category: 'BREAD', lineTotal: 12, isSubscription: true },
+      { category: 'COOKIE', lineTotal: 22, isSubscription: false }
+    ];
+    const fee = cardFeeFor({ lines, subtotal: 34, discount: 0, tax: 1.02, taxRate: 3, settings: tax3 });
+    expect(fee.recurringFee).toBe(computeCardFee(12.36));
+    expect(fee.oneTimeFee).toBe(Math.round(0.03 * 22.66 * 100) / 100);
+    expect(fee.cardFee).toBe(Math.round((fee.recurringFee + fee.oneTimeFee) * 100) / 100);
+  });
+
+  it('lets the fee line share the promo discount when figuring card tax, like Stripe', () => {
+    const lines = [{ category: 'BREAD', lineTotal: 40 }];
+    // $40 + $2 fee, $4 off spread over $42: the bread keeps 40 - 4 x 40/42.
+    const tax = computeTax({ lines, subtotal: 40, discount: 4, settings: tax3, untaxedExtra: 2 }).tax;
+    expect(tax).toBe(Math.round((40 - 4 * 40 / 42) * 3) / 100);
   });
 });

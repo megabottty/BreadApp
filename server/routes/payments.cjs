@@ -134,7 +134,7 @@ router.post('/create-checkout-session', resolveCheckoutTenant, async (req, res) 
     // Card orders get a fresh random ID; Stripe sessions are never reused.
     quote.orderId = pricing.newOrderId();
 
-    if (cents(quote.total) < 50) {
+    if (cents(quote.cardTotal) < 50) {
       return res.status(400).json({ error: 'Card payments must be at least $0.50. Please choose pay at pickup for this order.' });
     }
 
@@ -161,8 +161,8 @@ router.post('/create-checkout-session', resolveCheckoutTenant, async (req, res) 
       couponId,
       taxRateId
     }));
-    console.log(`[Checkout] Session ${session.id} for order ${quote.orderId}: $${quote.total.toFixed(2)}`);
-    res.json({ id: session.id, url: session.url, orderId: quote.orderId, total: quote.total });
+    console.log(`[Checkout] Session ${session.id} for order ${quote.orderId}: $${quote.cardTotal.toFixed(2)} (fee $${quote.cardFee.toFixed(2)})`);
+    res.json({ id: session.id, url: session.url, orderId: quote.orderId, total: quote.cardTotal });
   } catch (error) {
     if (error instanceof pricing.CheckoutError) {
       return res.status(error.status).json({ error: error.message });
@@ -189,6 +189,9 @@ router.post('/quote', resolveCheckoutTenant, async (req, res) => {
       taxRate: recipesQuote.taxRate,
       tax: recipesQuote.tax,
       total: recipesQuote.total,
+      cardFee: recipesQuote.cardFee,
+      cardTax: recipesQuote.cardTax,
+      cardTotal: recipesQuote.cardTotal,
       promo: recipesQuote.promo ? { code: recipesQuote.promo.code, description: recipesQuote.promo.description } : null
     });
   } catch (error) {

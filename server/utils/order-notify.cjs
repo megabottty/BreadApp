@@ -7,6 +7,8 @@
  * Everything a customer typed (name, notes, item names) is HTML-escaped
  * before it goes into an email.
  */
+const { venmoHandle, venmoPayUrl } = require('./venmo.cjs');
+const { computeCardFee } = require('./checkout-pricing.cjs');
 const twilio = require('twilio');
 const { sendEmail } = require('./email.cjs');
 const { normalizePhone } = require('./phone.cjs');
@@ -74,6 +76,19 @@ const sendSms = async (to, body) => {
 };
 
 /**
+ * How the customer pays, in one line: paid already, Venmo (with a link that
+ * fills in the amount), or at pickup (cash, or card with the processing fee).
+ */
+const paymentLine = (order) => {
+  if (order.paymentStatus === 'PAID') return 'You\'re all paid.';
+  if (order.paymentMethod?.type === 'VENMO') {
+    return `Please send ${money(order.totalPrice)} on Venmo to @${venmoHandle()}: ${venmoPayUrl(order.totalPrice, order.id)}`;
+  }
+  const total = Number(order.totalPrice) || 0;
+  return `Pay ${money(total)} in cash at pickup, or ${money(total + computeCardFee(total))} by card.`;
+};
+
+/**
  * One confirmation to the customer, by text and/or email per their choice.
  * order: { id, customerName, customerPhone, customerEmail, notificationPreference,
  *          pickupDate, items, totalPrice, paymentStatus }
@@ -81,7 +96,7 @@ const sendSms = async (to, body) => {
 const sendCustomerConfirmation = async (order, { skipSms = false } = {}) => {
   const pref = order.notificationPreference || 'NONE';
   const name = order.customerName || 'there';
-  const paidLine = order.paymentStatus === 'PAID' ? 'You\'re all paid.' : 'You can pay when you pick it up.';
+  const paidLine = paymentLine(order);
 
   if (!skipSms && wantsSms(pref) && order.customerPhone) {
     await sendSms(
@@ -107,6 +122,7 @@ const sendCustomerConfirmation = async (order, { skipSms = false } = {}) => {
           ${pickupAddress() ? `<p><strong>Pickup address:</strong> ${escapeHtml(pickupAddress())}</p>` : ''}
           ${itemsTableHtml(order.items)}
           ${Number(order.taxAmount) > 0 ? `<p style="margin-top: 16px;"><strong>Sales tax:</strong> ${money(order.taxAmount)}</p>` : ''}
+          ${Number(order.processingFee) > 0 ? `<p><strong>Card processing fee:</strong> ${money(order.processingFee)}</p>` : ''}
           <p style="margin-top: 16px;"><strong>Total:</strong> ${money(order.totalPrice)}</p>
           <p>${escapeHtml(paidLine)} We'll let you know as soon as it's ready.</p>
         </div>`
@@ -136,12 +152,13 @@ const sendBakerOrderEmail = async (supabase, tenantId, order) => {
         <p><strong>Bakery:</strong> ${escapeHtml(tenant?.name || 'Your Bakery')}</p>
         <p><strong>Order ID:</strong> ${escapeHtml(order.id)}</p>
         <p><strong>Customer:</strong> ${escapeHtml(order.customerName || 'Guest')}</p>
-        <p><strong>Payment:</strong> ${order.paymentStatus === 'PAID' ? 'Paid by card' : 'Pay at pickup'}</p>
+        <p><strong>Payment:</strong> ${order.paymentStatus === 'PAID' ? 'Paid by card' : (order.paymentMethod?.type === 'VENMO' ? 'Venmo (check it arrived)' : 'Pay at pickup')}</p>
         <p><strong>Pickup Date:</strong> ${escapeHtml(order.pickupDate || 'N/A')}</p>
         ${order.notes ? `<p><strong>Notes:</strong> ${escapeHtml(order.notes)}</p>` : ''}
         <hr>
         ${itemsTableHtml(order.items)}
         ${Number(order.taxAmount) > 0 ? `<p style="margin-top: 16px;"><strong>Sales tax:</strong> ${money(order.taxAmount)}</p>` : ''}
+          ${Number(order.processingFee) > 0 ? `<p><strong>Card processing fee:</strong> ${money(order.processingFee)}</p>` : ''}
           <p style="margin-top: 16px;"><strong>Total:</strong> ${money(order.totalPrice)}</p>
       </div>`
   });
