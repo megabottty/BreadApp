@@ -1063,3 +1063,53 @@ h1 {
   font-weight: 400;
   opacity: 0.8;
 }
+
+.neighbor-quotes {
+  margin: 3rem 0 1rem;
+  text-align: center;
+}
+
+.neighbor-quotes h2 {
+  margin-bottom: 1.25rem;
+}
+
+.neighbor-quotes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  text-align: left;
+}
+
+.neighbor-quote {
+  margin: 0;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #E9E5D9;
+  border-radius: 12px;
+}
+
+.neighbor-quote blockquote {
+  margin: 0 0 0.75rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.neighbor-quote figcaption {
+  color: var(--accent-sage-dark, #5F6F52);
+  font-weight: 600;
+}
+
+.neighbor-quote figcaption span {
+  font-weight: 400;
+}
+
+.neighbor-quotes-more {
+  display: inline-block;
+  margin-top: 1rem;
+  color: var(--accent-sage-dark, #5F6F52);
+  font-weight: 600;
+}
+
+.neighbor-quotes-placeholder {
+  min-height: 320px;
+}

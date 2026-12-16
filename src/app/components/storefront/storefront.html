@@ -481,6 +481,25 @@
   </div>
   }
 
+  @if (!authService.isBaker()) {
+    @defer (on viewport) {
+      <section class="neighbor-quotes" aria-labelledby="neighbor-quotes-heading">
+        <h2 id="neighbor-quotes-heading">What neighbors say</h2>
+        <div class="neighbor-quotes-grid">
+          @for (t of featuredTestimonials; track t.name) {
+            <figure class="neighbor-quote">
+              <blockquote>“{{ t.quote }}”</blockquote>
+              <figcaption>— {{ t.name }} <span>· {{ t.source }} review</span></figcaption>
+            </figure>
+          }
+        </div>
+        <a class="neighbor-quotes-more" routerLink="/about" fragment="kind-words">Read more kind words</a>
+      </section>
+    } @placeholder {
+      <div class="neighbor-quotes-placeholder" aria-hidden="true"></div>
+    }
+  }
+
   @if (selectedProductDetails(); as product) {
     <app-product-details-modal
       [product]="product"

@@ -9,7 +9,7 @@ import { getStartingPrice } from '../../logic/pack-options';
 import { CartService } from '../../services/cart.service';
 import { AuthService } from '../../services/auth.service';
 import { ReviewService } from '../../services/review.service';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ReviewModalComponent } from '../review-modal/review-modal';
 import { SubscriptionModalComponent } from '../subscription-modal/subscription-modal';
 import { ProductDetailsModalComponent } from '../product-details-modal/product-details-modal';
@@ -32,10 +32,11 @@ export interface ProductNutritionDisplay {
   itemWeightGrams?: number;
 }
 
+import { Testimonial, TESTIMONIALS } from '../../data/testimonials';
 @Component({
   selector: 'app-storefront',
   standalone: true,
-  imports: [CommonModule, CurrencyPipe, TitleCasePipe, DatePipe, PercentPipe, FormsModule, NgOptimizedImage, ReviewModalComponent, SubscriptionModalComponent, ProductDetailsModalComponent],
+  imports: [CommonModule, CurrencyPipe, TitleCasePipe, DatePipe, PercentPipe, FormsModule, NgOptimizedImage, RouterLink, ReviewModalComponent, SubscriptionModalComponent, ProductDetailsModalComponent],
   templateUrl: './storefront.html',
   styleUrls: ['./storefront.css']
 })
@@ -43,6 +44,8 @@ export class StorefrontComponent implements OnInit {
   private cartService = inject(CartService);
   protected authService = inject(AuthService);
   protected reviewService = inject(ReviewService);
+  /** Three short real Google reviews under the menu (the rest are on About). */
+  readonly featuredTestimonials: readonly Testimonial[] = TESTIMONIALS.slice(0, 3);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private http = inject(HttpClient);

@@ -6,6 +6,7 @@ import { ModalService } from '../../services/modal.service';
 import { TenantService } from '../../services/tenant.service';
 import { CalculatedRecipe } from '../../logic/bakers-math';
 import { findStarterProduct } from '../../logic/starter-product';
+import { Testimonial, TESTIMONIALS } from '../../data/testimonials';
 
 /** The baker's own photos, already in the recipe-images bucket. */
 const PHOTO_BASE = 'https://vciwftypjimwpsgcwyan.supabase.co/storage/v1/object/public/recipe-images/c6469f56-4072-4325-814c-ebe740684dbe/';
@@ -21,19 +22,6 @@ interface AboutPhoto {
   file: string;
   alt: string;
 }
-
-/**
- * A real thing a real customer said, used with their permission, credited by
- * first name. Never invent these; the section stays hidden while empty.
- */
-interface Testimonial {
-  quote: string;
-  name: string;
-  /** Optional: what they had, e.g. "Country Loaf". */
-  item?: string;
-}
-
-const TESTIMONIALS: readonly Testimonial[] = [];
 
 interface AboutImage {
   src: string;
