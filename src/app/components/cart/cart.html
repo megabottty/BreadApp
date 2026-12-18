@@ -142,10 +142,13 @@
             <p class="section-hint pickup-where">🏡 From Megan's home kitchen in Salt Lake City; the exact address is in your confirmation. {{ hasSubscription() ? 'Subscriptions repeat on the day you pick.' : 'We need two days for the slow rise.' }}</p>
             <div class="date-chips" role="radiogroup" aria-label="Pickup day">
               @for (chip of dateChips(); track chip.value) {
-                <button type="button" class="date-chip" [class.selected]="pickupDate() === chip.value" role="radio" [attr.aria-checked]="pickupDate() === chip.value" (click)="selectDate(chip.value)">
+                <button type="button" class="date-chip" [class.selected]="pickupDate() === chip.value" [class.full]="chip.full" role="radio"
+                  [attr.aria-checked]="pickupDate() === chip.value" [attr.aria-disabled]="chip.full"
+                  [attr.aria-label]="chip.full ? chip.weekday + ' ' + chip.month + ' ' + chip.day + ', fully booked' : null"
+                  (click)="selectDate(chip.value)">
                   <span class="chip-weekday">{{ chip.weekday }}</span>
                   <span class="chip-day">{{ chip.day }}</span>
-                  <span class="chip-month">{{ chip.month }}</span>
+                  <span class="chip-month">{{ chip.note || chip.month }}</span>
                 </button>
               }
             </div>
@@ -158,6 +161,9 @@
               } @else {
                 <button type="button" class="inline-add" (click)="showOtherDate.set(true)">Need a later date?</button>
               }
+            }
+            @if (capacityNotice(); as notice) {
+              <p class="capacity-notice" role="status">🍞 {{ notice }}</p>
             }
             @if (fieldError('date'); as error) {
               <p class="field-error" role="alert">{{ error }}</p>

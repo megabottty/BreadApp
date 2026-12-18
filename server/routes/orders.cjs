@@ -12,6 +12,7 @@ const reviewLink = require('../utils/review-link.cjs');
 const { normalizePhone } = require('../utils/phone.cjs');
 const bakerNotify = require('../utils/baker-notify.cjs');
 const subscriptions = require('../utils/subscriptions.cjs');
+const loafCapacity = require('../utils/loaf-capacity.cjs');
 const notificationPrefs = require('../utils/notification-prefs.cjs');
 const orderNotify = require('../utils/order-notify.cjs');
 
@@ -330,6 +331,30 @@ router.post('/', async (req, res) => {
 // --- NEW RECIPE ROUTES ---
 
 // GET: All recipes
+/**
+ * Loaves already booked per pickup day, for the storefront's day picker.
+ * Counts only (no customer data). ?from=YYYY-MM-DD&to=YYYY-MM-DD, at most ~4 months.
+ */
+router.get('/pickup-capacity', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Database connection not configured' });
+  if (!req.tenantId) return res.status(400).json({ error: 'Tenant not identified' });
+  const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const today = subscriptions.todayInDenver();
+  const from = isDate(req.query.from) ? req.query.from : today;
+  const maxTo = subscriptions.addDays(from, 130);
+  let to = isDate(req.query.to) ? req.query.to : subscriptions.addDays(from, 60);
+  if (to > maxTo) to = maxTo;
+  if (to < from) return res.status(400).json({ error: 'to must be on or after from' });
+  try {
+    const counts = await loafCapacity.loadLoafCounts(supabase, req.tenantId, from, to);
+    res.set('Cache-Control', 'no-store');
+    res.json({ cap: loafCapacity.DAILY_LOAF_CAP, counts });
+  } catch (error) {
+    console.error('[Loaf cap] counts failed:', error.message);
+    res.status(500).json({ error: 'Could not load pickup availability' });
+  }
+});
+
 router.get('/recipes', async (req, res) => {
   if (!supabase) {
     return res.status(500).json({ error: 'Database connection not configured' });

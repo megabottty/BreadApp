@@ -10,6 +10,7 @@
  */
 const crypto = require('crypto');
 const { todayInDenver, addDays, weekdayOf } = require('./subscriptions.cjs');
+const { loadLoafCounts, loafCount, capacityProblem, DAILY_LOAF_CAP } = require('./loaf-capacity.cjs');
 
 const MAX_QTY_PER_LINE = 50;
 const MAX_LINES = 30;
@@ -436,6 +437,18 @@ const quoteCheckout = async (supabase, tenantId, body, { customerId, normalizePh
     const closedDates = await loadClosedDates(supabase, tenantId);
     const dateProblem = checkPickupDate(body.pickupDate, { hasSubscription: priced.hasSubscription, today, closedDates });
     if (dateProblem) throw new CheckoutError(dateProblem);
+    // Daily loaf cap (only checked when this bag has loaves).
+    const adding = loafCount(priced.lines, recipes);
+    if (adding > 0) {
+      let booked = 0;
+      try {
+        booked = (await loadLoafCounts(supabase, tenantId, body.pickupDate, body.pickupDate))[body.pickupDate] || 0;
+      } catch (err) {
+        console.warn('[Checkout] Loaf counts unavailable, skipping the daily cap:', err.message);
+      }
+      const full = capacityProblem({ dateStr: body.pickupDate, booked, adding, cap: DAILY_LOAF_CAP });
+      if (full) throw new CheckoutError(full, 409);
+    }
     if (priced.hasSubscription && !customerId) {
       throw new CheckoutError('Subscriptions need an account. Please log in or create one, then try again.', 401);
     }

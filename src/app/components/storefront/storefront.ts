@@ -33,6 +33,7 @@ export interface ProductNutritionDisplay {
 }
 
 import { Testimonial, TESTIMONIALS } from '../../data/testimonials';
+import { cardPhotoSrcSet, isStoredPhoto } from '../../logic/photo-variants';
 @Component({
   selector: 'app-storefront',
   standalone: true,
@@ -261,13 +262,9 @@ export class StorefrontComponent implements OnInit {
 
   getImageSrcSet(url?: string | null): string {
     if (!url) return '';
-    // Photos in our storage have card-shaped (16:10, center-cropped) siblings
-    // "<name>-card-400.webp" and "<name>-card-800.webp" (see
-    // server/utils/image-storage.cjs). If one is missing, onCardImageError
-    // falls back to the full photo in src.
-    if (this.isStoredWebp(url)) {
-      return `${url.replace(/\.webp$/i, '-card-400.webp')} 400w, ${url.replace(/\.webp$/i, '-card-800.webp')} 800w`;
-    }
+    // Photos in our storage have 16:10 card crops (see photo-variants.ts).
+    // If one is missing, onCardImageError falls back to the full photo in src.
+    if (isStoredPhoto(url)) return cardPhotoSrcSet(url);
     if (!this.isUnsplashImage(url)) return '';
     return [
       `${this.getImageUrl(url, 400)} 400w`,
@@ -276,15 +273,34 @@ export class StorefrontComponent implements OnInit {
     ].join(', ');
   }
 
+  /** Which photo each multi-photo card is showing, by product id. */
+  private cardPhotos = signal<Record<string, number>>({});
+
+  cardPhotoIndex(productId: string | undefined): number {
+    return this.cardPhotos()[productId ?? ''] ?? 0;
+  }
+
+  /** Swiping a card's photos moves its dots. */
+  onCardScroll(productId: string | undefined, scroller: HTMLElement): void {
+    if (!productId || scroller.clientWidth === 0) return;
+    const index = Math.round(scroller.scrollLeft / scroller.clientWidth);
+    if (index !== this.cardPhotoIndex(productId)) {
+      this.cardPhotos.update((current: Record<string, number>) => ({ ...current, [productId]: index }));
+    }
+  }
+
+  /** Card arrows (shown on hover on desktop): one photo left or right. */
+  scrollCardPhoto(scroller: HTMLElement, productId: string | undefined, delta: number): void {
+    const index = this.cardPhotoIndex(productId) + delta;
+    scroller.scrollTo({ left: index * scroller.clientWidth, behavior: 'smooth' });
+  }
+
   /** A srcset candidate failed to load: drop srcset so the browser uses src. */
   onCardImageError(event: Event): void {
     const img = event.target as HTMLImageElement | null;
     if (img?.hasAttribute('srcset')) img.removeAttribute('srcset');
   }
 
-  private isStoredWebp(url: string): boolean {
-    return url.includes('/recipe-images/') && /\.webp$/i.test(url);
-  }
 
   loadRecipes(): void {
     // Delegate recipe loading to RecipeService which manages the savedRecipes signal and caching.

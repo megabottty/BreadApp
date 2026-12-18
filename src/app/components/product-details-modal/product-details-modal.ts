@@ -1,36 +1,53 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core';
-import { CommonModule, PercentPipe, TitleCasePipe, DecimalPipe, NgOptimizedImage } from '@angular/common';
+import { Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal, viewChild } from '@angular/core';
+import { CommonModule, PercentPipe, TitleCasePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CalculatedRecipe } from '../../logic/bakers-math';
 import type { ProductNutritionDisplay } from '../storefront/storefront';
+import { fullPhotoSrcSet, smallPhoto } from '../../logic/photo-variants';
 
 @Component({
   selector: 'app-product-details-modal',
   standalone: true,
-  imports: [CommonModule, PercentPipe, TitleCasePipe, DecimalPipe, NgOptimizedImage, FormsModule],
+  imports: [CommonModule, PercentPipe, TitleCasePipe, DecimalPipe, FormsModule],
   template: `
     <div class="product-details-modal-overlay" (click)="close.emit()" role="dialog" aria-modal="true" aria-labelledby="product-details-title">
       <div class="product-details-modal card" (click)="$event.stopPropagation()">
         <button class="btn-close-modal" (click)="close.emit()" aria-label="Close details">×</button>
 
         <div class="details-body">
-        <div class="details-image-wrap">
-          @if (product.images && product.images.length > 0) {
-            @if (isInlineImage(product.images[0])) {
-              <img [src]="product.images[0]" [alt]="product.name" class="details-image" width="960" height="540">
-            } @else {
-              <img [ngSrc]="product.images[0]" [alt]="product.name" class="details-image" width="960" height="540" sizes="(max-width: 768px) 92vw, 50vw">
-            }
-          } @else if (product.imageUrl) {
-            @if (isInlineImage(product.imageUrl)) {
-              <img [src]="product.imageUrl" [alt]="product.name" class="details-image" width="960" height="540">
-            } @else {
-              <img [ngSrc]="product.imageUrl" [alt]="product.name" class="details-image" width="960" height="540" sizes="(max-width: 768px) 92vw, 50vw">
+        <div class="details-gallery" (keydown.arrowleft)="showPhoto(activePhoto() - 1)" (keydown.arrowright)="showPhoto(activePhoto() + 1)">
+          @if (photos().length > 0) {
+            <div class="gallery-strip" #strip (scroll)="onStripScroll()" tabindex="0" [attr.aria-label]="product.name + ' photos'">
+              @for (photo of photos(); track photo; let i = $index) {
+                <div class="gallery-slide">
+                  <img class="slide-backdrop" [src]="smallPhoto(photo)" alt="" aria-hidden="true" decoding="async"
+                    [attr.loading]="i === 0 ? 'eager' : 'lazy'" (error)="useOriginal($event, photo)">
+                  <img class="details-image" [src]="photo" [attr.srcset]="fullPhotoSrcSet(photo) || null"
+                    sizes="(max-width: 768px) 92vw, 600px" width="960" height="720" decoding="async"
+                    [attr.loading]="i === 0 ? 'eager' : 'lazy'" (error)="dropSrcset($event)"
+                    [alt]="photos().length > 1 ? product.name + ', photo ' + (i + 1) + ' of ' + photos().length : product.name">
+                </div>
+              }
+            </div>
+            @if (photos().length > 1) {
+              <button type="button" class="gallery-arrow prev" (click)="showPhoto(activePhoto() - 1)" [disabled]="activePhoto() === 0" aria-label="Previous photo">‹</button>
+              <button type="button" class="gallery-arrow next" (click)="showPhoto(activePhoto() + 1)" [disabled]="activePhoto() === photos().length - 1" aria-label="Next photo">›</button>
+              <span class="gallery-count" aria-live="polite">{{ activePhoto() + 1 }} / {{ photos().length }}</span>
             }
           } @else {
             <div class="details-image-placeholder" aria-hidden="true">🍞</div>
           }
         </div>
+        @if (photos().length > 1) {
+          <div class="gallery-thumbs" role="tablist" aria-label="Choose a photo">
+            @for (photo of photos(); track photo; let i = $index) {
+              <button type="button" class="gallery-thumb" role="tab" [class.active]="activePhoto() === i" [attr.aria-selected]="activePhoto() === i"
+                (click)="showPhoto(i)" [attr.aria-label]="'Photo ' + (i + 1)">
+                <img [src]="smallPhoto(photo)" alt="" width="64" height="48" loading="lazy" decoding="async" (error)="useOriginal($event, photo)">
+              </button>
+            }
+          </div>
+        }
 
         <h2 id="product-details-title">{{ product.name }}</h2>
         <p class="details-subtitle">{{product.category === 'SPECIAL' ? 'Limited Release' : (product.category | titlecase)}} @if (product.flavorProfile) { • {{product.flavorProfile | titlecase}} }</p>
@@ -149,6 +166,45 @@ export class ProductDetailsModalComponent implements OnChanges {
   gramsEaten = signal(50);
   sliderMax = signal(500);
 
+  /** Which photo of the gallery is showing. */
+  activePhoto = signal<number>(0);
+  private strip = viewChild<ElementRef<HTMLElement>>('strip');
+  readonly smallPhoto = smallPhoto;
+  readonly fullPhotoSrcSet = fullPhotoSrcSet;
+
+  /** All of the product's photos, cover first. */
+  photos(): string[] {
+    const images = (this.product?.images ?? []).filter((url: string) => !!url);
+    if (images.length > 0) return images;
+    return this.product?.imageUrl ? [this.product.imageUrl] : [];
+  }
+
+  showPhoto(index: number): void {
+    const strip = this.strip()?.nativeElement;
+    const target = Math.max(0, Math.min(index, this.photos().length - 1));
+    this.activePhoto.set(target);
+    strip?.scrollTo({ left: target * strip.clientWidth, behavior: 'smooth' });
+  }
+
+  /** Swiping the strip updates the counter and thumbnails. */
+  onStripScroll(): void {
+    const strip = this.strip()?.nativeElement;
+    if (!strip || strip.clientWidth === 0) return;
+    this.activePhoto.set(Math.round(strip.scrollLeft / strip.clientWidth));
+  }
+
+  /** A srcset candidate failed (e.g. an older photo without siblings): use src. */
+  dropSrcset(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    if (img?.hasAttribute('srcset')) img.removeAttribute('srcset');
+  }
+
+  /** The small sibling is missing: fall back to the photo itself. */
+  useOriginal(event: Event, photo: string): void {
+    const img = event.target as HTMLImageElement | null;
+    if (img && img.getAttribute('src') !== photo) img.src = photo;
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     // Default the grams input to a whole item (or a serving) only when a
     // different product is selected — not on every re-render.
@@ -156,14 +212,13 @@ export class ProductDetailsModalComponent implements OnChanges {
     const isNewProduct = !productChange || productChange.firstChange
       || productChange.previousValue?.id !== productChange.currentValue?.id;
     if (!isNewProduct) return;
+    this.activePhoto.set(0);
+    const strip = this.strip()?.nativeElement;
+    if (strip) strip.scrollLeft = 0;
 
     const itemWeight = this.nutrition?.itemWeightGrams || this.product?.itemWeightGrams;
     const defaultGrams = itemWeight || this.nutrition?.servingSizeGrams || this.product?.servingSizeGrams || 50;
     this.gramsEaten.set(defaultGrams);
     this.sliderMax.set(Math.max(500, Math.ceil(defaultGrams * 1.5)));
-  }
-
-  isInlineImage(url: string): boolean {
-    return url.startsWith('data:') || url.startsWith('blob:');
   }
 }

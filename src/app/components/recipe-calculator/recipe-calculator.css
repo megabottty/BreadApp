@@ -162,6 +162,54 @@ textarea:focus {
   object-fit: cover;
 }
 
+/* Photo order: the first photo is the cover the menu shows. */
+.image-preview-mini.is-cover {
+  border: 2px solid #677656;
+}
+
+.cover-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #677656;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.image-order-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
+  padding: 8px 2px 2px;
+}
+
+.image-order-controls button {
+  width: 24px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #4A4A4A;
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.image-order-controls button:disabled {
+  visibility: hidden;
+}
+
+.image-order-controls .make-cover {
+  color: #B8860B;
+}
+
 .upload-placeholder-mini {
   width: 80px;
   height: 80px;
@@ -1604,4 +1652,11 @@ td {
   .pack-option-row {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+.image-preview-mini .btn-remove-image {
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
 }

@@ -29,10 +29,12 @@ A unified dashboard for managing everything:
 ### 1. Branded Storefront
 - **Dynamic UI**: The storefront automatically adapts its theme (colors, logo, bakery name) based on the URL slug.
 - **Product Catalog**: Browse artisan products with photos, descriptions, and average ratings.
+- **Photo galleries**: A product can have several photos (the first is the cover; reorder or pick the cover in the Recipe editor). Cards swipe between them with dots (arrows on hover on desktop); the details view shows each whole photo over a blurred backdrop, with arrows and thumbnails. Uploads keep up to 2000px in the browser; the server stores a 1600px WebP plus a 400px copy and 16:10 card crops (`server/utils/image-storage.cjs`, names in `src/app/logic/photo-variants.ts`).
 
 ### 2. Seamless Ordering
 - **Smart Cart**: Add loaves to the cart with real-time price updates.
 - **Guest Checkout**: Customers can order without creating an account for maximum speed.
+- **Daily loaf cap**: At most 13 sourdough loaves per pickup day (BREAD items except focaccia, rolls and the starter; monkey/star bread, cinnamon rolls, bagels and cookies don't count). Orders that aren't cancelled or failed count, and so do weekly subscriptions due that day. In the cart, a day with no room for the bag's loaves shows as "Full" ("2 left" when nearly full), and tapping it explains that the baker's capacity is maxed out. Checkout enforces it on the server (`server/utils/loaf-capacity.cjs`; `GET /api/orders/pickup-capacity` gives the counts). Orders the baker enters by hand aren't capped.
 - **Pickup & Shipping**: Supports both local pickup and shipping fulfillment options.
 
 ### 3. Loyalty & Reviews

@@ -557,9 +557,10 @@ export class RecipeCalculatorComponent implements OnInit, OnDestroy {
             const canvas = document.createElement('canvas');
             let width = img.width;
             let height = img.height;
-            // Storefront cards display images at ~400px wide; 800px covers
-            // retina (2x) displays without shipping oversized files.
-            const max_size = 800;
+            // Keep plenty of detail: the server makes the 1600px main photo
+            // and the small card crops from this, compressing only once
+            // more. (Shrinking to 800px at low quality here made photos soft.)
+            const max_size = 2000;
 
             if (width > height) {
               if (width > max_size) {
@@ -575,8 +576,12 @@ export class RecipeCalculatorComponent implements OnInit, OnDestroy {
             canvas.width = width;
             canvas.height = height;
             const ctx = canvas.getContext('2d');
-            ctx?.drawImage(img, 0, 0, width, height);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+            if (ctx) {
+              ctx.imageSmoothingEnabled = true;
+              ctx.imageSmoothingQuality = 'high';
+              ctx.drawImage(img, 0, 0, width, height);
+            }
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
 
             imagesArray.push(this.fb.control(dataUrl));
             if (!this.recipeForm.get('imageUrl')?.value) {
@@ -589,6 +594,23 @@ export class RecipeCalculatorComponent implements OnInit, OnDestroy {
         reader.readAsDataURL(file);
       }
     }
+  }
+
+  /** Move a photo left (-1) or right (+1). The first photo is the cover the menu shows. */
+  moveImage(index: number, delta: number): void {
+    const imagesArray = this.recipeForm.get('images') as FormArray;
+    const target = index + delta;
+    if (target < 0 || target >= imagesArray.length) return;
+    const control = imagesArray.at(index);
+    imagesArray.removeAt(index);
+    imagesArray.insert(target, control);
+    this.recipeForm.patchValue({ imageUrl: imagesArray.at(0).value });
+    this.updateCalculations();
+  }
+
+  /** Make a photo the cover (first). */
+  makeCover(index: number): void {
+    this.moveImage(index, -index);
   }
 
   removeImage(index: number): void {

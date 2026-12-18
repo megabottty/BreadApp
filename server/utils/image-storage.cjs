@@ -3,10 +3,11 @@ const crypto = require('crypto');
 const BUCKET = 'recipe-images';
 const DATA_URL_REGEX = /^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/;
 
-// Product photos render in a ~400x250 card (up to ~800px on high-DPI phones),
-// so anything larger is wasted bytes. WebP at this quality is typically a
-// third the size of the JPEGs the app used to store.
-const MAX_IMAGE_WIDTH = 800;
+// The main photo is what the product details view shows (up to ~960px wide,
+// 2x on retina), so it's kept at up to 1600px on its longest side. Cards
+// use the smaller pre-cropped renditions below, so this size only costs
+// bytes where someone opens the photo.
+const MAX_IMAGE_SIZE = 1600;
 // A second, smaller rendition for phones (served via srcset as "<name>-400.webp").
 const SMALL_IMAGE_WIDTH = 400;
 const SMALL_SUFFIX = `-${SMALL_IMAGE_WIDTH}`;
@@ -14,9 +15,13 @@ const SMALL_SUFFIX = `-${SMALL_IMAGE_WIDTH}`;
 // and most photos are tall phone shots, so a plain resize still sends a lot of
 // image that gets cropped away. These are pre-cropped the same way the card
 // crops them: "<name>-card-400.webp" and "<name>-card-800.webp" (for 2x screens).
+// (sharp's "attention"/"entropy" crops were tried and picked pan edges and
+// floor over the bread, so the crop stays centered.)
 const CARD_SIZES = [{ width: 400, height: 250 }, { width: 800, height: 500 }];
-const CARD_QUALITY = 70;
-const WEBP_QUALITY = 75;
+const CARD_QUALITY = 80;
+const WEBP_QUALITY = 82;
+// A light sharpen after downscaling brings back crust and crumb texture.
+const SHARPEN = { sigma: 0.6 };
 
 let sharp = null;
 try {
@@ -26,7 +31,7 @@ try {
 }
 
 /**
- * Resize to at most MAX_IMAGE_WIDTH wide and convert to WebP. Returns the
+ * Resize to at most MAX_IMAGE_SIZE on the longest side, sharpen lightly and convert to WebP. Returns the
  * original buffer/extension if sharp is missing or the image can't be decoded.
  */
 async function optimizeImageBuffer(buffer, extension) {
@@ -34,7 +39,8 @@ async function optimizeImageBuffer(buffer, extension) {
   try {
     const optimized = await sharp(buffer)
       .rotate() // honor EXIF orientation from phone cameras
-      .resize({ width: MAX_IMAGE_WIDTH, withoutEnlargement: true })
+      .resize({ width: MAX_IMAGE_SIZE, height: MAX_IMAGE_SIZE, fit: 'inside', withoutEnlargement: true })
+      .sharpen(SHARPEN)
       .webp({ quality: WEBP_QUALITY })
       .toBuffer();
     return { buffer: optimized, extension: 'webp', contentType: 'image/webp' };
@@ -105,6 +111,7 @@ async function makeSmallVariant(buffer) {
   try {
     return await sharp(buffer)
       .resize({ width: SMALL_IMAGE_WIDTH, withoutEnlargement: true })
+      .sharpen(SHARPEN)
       .webp({ quality: WEBP_QUALITY })
       .toBuffer();
   } catch (e) {
@@ -124,6 +131,7 @@ async function makeCardVariants(buffer) {
     try {
       const out = await sharp(buffer)
         .resize({ width, height, fit: 'cover', position: 'centre', withoutEnlargement: true })
+        .sharpen(SHARPEN)
         .webp({ quality: CARD_QUALITY })
         .toBuffer();
       variants.push({ width, buffer: out });
@@ -150,15 +158,19 @@ function smallVariantPath(filename) {
  */
 async function externalizeRecipeImages(supabase, recipe, { tenantId } = {}) {
   const result = { ...recipe };
+  // imageUrl is usually the same data URL as images[0]: upload it once.
+  const uploads = new Map();
+  const upload = (img) => {
+    if (!uploads.has(img)) uploads.set(img, uploadInlineImage(supabase, img, { tenantId }));
+    return uploads.get(img);
+  };
 
   if (Array.isArray(result.images) && result.images.length > 0) {
-    result.images = await Promise.all(
-      result.images.map((img) => uploadInlineImage(supabase, img, { tenantId }))
-    );
+    result.images = await Promise.all(result.images.map(upload));
   }
 
   if (result.imageUrl) {
-    result.imageUrl = await uploadInlineImage(supabase, result.imageUrl, { tenantId });
+    result.imageUrl = await upload(result.imageUrl);
   }
 
   return result;

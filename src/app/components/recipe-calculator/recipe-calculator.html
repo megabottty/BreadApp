@@ -79,15 +79,25 @@
         <label id="recipe-photos-label">Recipe Photos</label>
         <div class="image-upload-wrapper">
           <div class="image-grid-edit">
-            @for (img of recipeForm.get('images')?.value; track img; let i = $index) {
-              <div class="image-preview-mini">
+            @for (img of recipeForm.get('images')?.value; track img; let i = $index, first = $first, last = $last) {
+              <div class="image-preview-mini" [class.is-cover]="first">
                 <img [src]="img" alt="Recipe photo preview" loading="lazy" width="80" height="80">
                 <button type="button" class="btn-remove-image" (click)="removeImage(i)" [attr.aria-label]="'Remove photo ' + (i + 1)">×</button>
+                @if (first) {
+                  <span class="cover-badge">Cover</span>
+                }
+                <div class="image-order-controls">
+                  <button type="button" (click)="moveImage(i, -1)" [disabled]="first" [attr.aria-label]="'Move photo ' + (i + 1) + ' left'">‹</button>
+                  @if (!first) {
+                    <button type="button" class="make-cover" (click)="makeCover(i)" [attr.aria-label]="'Make photo ' + (i + 1) + ' the cover'">★</button>
+                  }
+                  <button type="button" (click)="moveImage(i, 1)" [disabled]="last" [attr.aria-label]="'Move photo ' + (i + 1) + ' right'">›</button>
+                </div>
               </div>
             }
             <button type="button" class="upload-placeholder-mini" (click)="fileInput.click()" aria-labelledby="recipe-photos-label">
               <span class="icon" aria-hidden="true">📸</span>
-              <span>Add Photo</span>
+              <span>Add Photos</span>
             </button>
           </div>
           <input #fileInput type="file" (change)="onFileSelected($event)" accept="image/*" multiple style="display: none" aria-label="Upload recipe photos">

@@ -73,7 +73,7 @@
           (keydown.space)="openProductDetails(product); $event.preventDefault()">
           <div class="product-image">
             @if (product.images && product.images.length > 0) {
-              <div class="image-scroller">
+              <div class="image-scroller" #scroller (scroll)="onCardScroll(product.id, scroller)">
                 @for (img of product.images; track img; let imgIndex = $index) {
                   @if (isInlineImage(img)) {
                     <img
@@ -102,6 +102,17 @@
                   }
                 }
                 </div>
+              @if (product.images.length > 1) {
+                <button type="button" class="card-photo-arrow prev" [class.hidden]="cardPhotoIndex(product.id) === 0"
+                  (click)="scrollCardPhoto(scroller, product.id, -1)" [attr.aria-label]="'Previous photo of ' + product.name">‹</button>
+                <button type="button" class="card-photo-arrow next" [class.hidden]="cardPhotoIndex(product.id) === product.images.length - 1"
+                  (click)="scrollCardPhoto(scroller, product.id, 1)" [attr.aria-label]="'Next photo of ' + product.name">›</button>
+                <div class="card-photo-dots" aria-hidden="true">
+                  @for (img of product.images; track img; let dotIndex = $index) {
+                    <span class="dot" [class.active]="cardPhotoIndex(product.id) === dotIndex"></span>
+                  }
+                </div>
+              }
             } @else if (product.imageUrl) {
               @if (isInlineImage(product.imageUrl)) {
                 <img
@@ -277,7 +288,7 @@
             (keydown.space)="openProductDetails(product); $event.preventDefault()">
             <div class="product-image">
               @if (product.images && product.images.length > 0) {
-                <div class="image-scroller">
+                <div class="image-scroller" #scroller (scroll)="onCardScroll(product.id, scroller)">
                   @for (img of product.images; track img; let imgIndex = $index) {
                     @if (isInlineImage(img)) {
                       <img
@@ -306,6 +317,17 @@
                     }
                   }
                 </div>
+                @if (product.images.length > 1) {
+                  <button type="button" class="card-photo-arrow prev" [class.hidden]="cardPhotoIndex(product.id) === 0"
+                    (click)="scrollCardPhoto(scroller, product.id, -1)" [attr.aria-label]="'Previous photo of ' + product.name">‹</button>
+                  <button type="button" class="card-photo-arrow next" [class.hidden]="cardPhotoIndex(product.id) === product.images.length - 1"
+                    (click)="scrollCardPhoto(scroller, product.id, 1)" [attr.aria-label]="'Next photo of ' + product.name">›</button>
+                  <div class="card-photo-dots" aria-hidden="true">
+                    @for (img of product.images; track img; let dotIndex = $index) {
+                      <span class="dot" [class.active]="cardPhotoIndex(product.id) === dotIndex"></span>
+                    }
+                  </div>
+                }
               } @else if (product.imageUrl) {
                 @if (isInlineImage(product.imageUrl)) {
                   <img

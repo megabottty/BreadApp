@@ -8,8 +8,21 @@ import { ModalService } from '../../services/modal.service';
 import { TenantService } from '../../services/tenant.service';
 import { Order } from '../../logic/bakers-math';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SUBSCRIPTION_ACCOUNT_MESSAGE } from '../../services/subscription-gate.service';
 import { logger } from '../../utils/logger';
+import { capacityMessage, countLoaves, loavesLeft, PickupCapacity } from '../../logic/loaf-capacity';
+
+/** One tappable pickup day. `full` days are shown but can't be picked. */
+interface DateChip {
+  value: string;
+  weekday: string;
+  day: string;
+  month: string;
+  full: boolean;
+  /** "Full" or "2 left" under the date, or '' when there's plenty of room. */
+  note: string;
+}
 
 @Component({
   selector: 'app-cart',
@@ -128,6 +141,7 @@ export class CartComponent implements OnInit {
     if (typeof window !== 'undefined') {
       const timer = setInterval(() => this.bakeryToday.set(denverToday()), 60_000);
       this.destroyRef.onDestroy(() => clearInterval(timer));
+      this.loadCapacity();
     }
     this.route.queryParams.subscribe(params => {
       if (params['canceled'] === 'true') {
@@ -143,6 +157,38 @@ export class CartComponent implements OnInit {
 
   /** Earliest pickup day: 2 days after today at the bakery. */
   minDate = computed((): string => addDaysToDate(this.bakeryToday(), 2));
+
+  /** Loaves already booked per day (daily loaf cap), or null until loaded / if
+   * the lookup fails, in which case every day is offered and the server's
+   * check at checkout still applies. */
+  capacity = signal<PickupCapacity | null>(null);
+
+  /** Sourdough loaves in the bag (what counts against the daily cap). */
+  cartLoaves = computed((): number => countLoaves(this.cartService.items().map((item: CartItem) => ({
+    product: item.product,
+    quantity: item.quantity,
+    packSize: this.cartService.getPackSize(item)
+  }))));
+
+  /** Shown when a full day is tapped. */
+  capacityNotice = signal<string | null>(null);
+
+  loadCapacity(): void {
+    const from = this.minDate();
+    this.cartService.getPickupCapacity(from, addDaysToDate(from, 90))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (capacity: PickupCapacity) => this.capacity.set(capacity),
+        error: (err: unknown) => logger.warn('Pickup capacity unavailable:', err)
+      });
+  }
+
+  /** Why this bag's loaves can't be picked up on `date`, or null if they fit. */
+  capacityProblem(date: string): string | null {
+    const capacity = this.capacity();
+    if (!capacity || !date) return null;
+    return capacityMessage(capacity, date, this.cartLoaves());
+  }
 
   /** Days the bakery is closed (set in Business Settings). */
   closedDates = computed((): Set<string> => new Set(this.tenantService.tenant()?.closed_dates ?? []));
@@ -170,30 +216,46 @@ export class CartComponent implements OnInit {
 
   /** Tappable pickup days: the next 14 eligible days for one-time orders, or
    * the Monday/Tuesday choices for subscriptions. */
-  dateChips = computed<{ value: string; weekday: string; day: string; month: string }[]>(() => {
+  dateChips = computed<DateChip[]>(() => {
     const values = this.hasSubscription()
       ? this.subscriptionDateOptions().map(option => option.value)
       : (() => {
-          // The next 14 days the bakery is open (looking up to 60 days ahead).
-          const open: string[] = [];
-          for (let offset = 0; offset < 60 && open.length < 14; offset++) {
+          // The next 14 days that are open and still have room for this bag's
+          // loaves (looking up to 60 days ahead). Full days in between still
+          // show, marked "Full", so it's clear why they can't be picked.
+          const days: string[] = [];
+          let available = 0;
+          for (let offset = 0; offset < 60 && available < 14; offset++) {
             const day = addDaysToDate(this.minDate(), offset);
-            if (!this.closedDates().has(day)) open.push(day);
+            if (this.closedDates().has(day)) continue;
+            days.push(day);
+            if (!this.capacityProblem(day)) available++;
           }
-          return open;
+          return days;
         })();
-    return values.map(value => {
+    const capacity = this.capacity();
+    return values.map((value: string): DateChip => {
       const date = new Date(`${value}T00:00:00Z`);
+      const full = this.capacityProblem(value) !== null;
+      const left = capacity && this.cartLoaves() > 0 ? loavesLeft(capacity, value) : null;
       return {
         value,
         weekday: date.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
         day: String(date.getUTCDate()),
-        month: date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+        month: date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }),
+        full,
+        note: left === 0 ? 'Full' : left !== null && left <= 3 ? `${left} left` : ''
       };
     });
   });
 
   selectDate(value: string): void {
+    const problem = this.capacityProblem(value);
+    if (problem) {
+      this.capacityNotice.set(problem);
+      return;
+    }
+    this.capacityNotice.set(null);
     this.pickupDate.set(value);
     this.showOtherDate.set(false);
   }
@@ -221,6 +283,8 @@ export class CartComponent implements OnInit {
       missing.push({ section: 'pickup', field: 'date', message: this.hasSubscription() ? 'Choose a Monday or Tuesday for pickup' : 'Choose a pickup day' });
     } else if (this.closedDates().has(this.pickupDate())) {
       missing.push({ section: 'pickup', field: 'date', message: 'We\'re closed that day. Choose another pickup day' });
+    } else if (this.capacityProblem(this.pickupDate())) {
+      missing.push({ section: 'pickup', field: 'date', message: this.capacityProblem(this.pickupDate()) as string });
     } else if (!this.isPickupDateValid(this.pickupDate())) {
       missing.push({ section: 'pickup', field: 'date', message: this.hasSubscription() ? 'Pickup must be a Monday or Tuesday, at least 48 hours out' : 'Pickup must be at least 48 hours from now' });
     }
@@ -425,6 +489,7 @@ export class CartComponent implements OnInit {
         error: (err) => {
           this.submitting.set(false);
           logger.error('Pay-at-pickup order failed:', err);
+          if (err?.status === 409) this.loadCapacity(); // the day filled up meanwhile
           this.modalService.showAlert(this.serverMessage(err, 'We couldn\'t place your order just now. Please try again in a moment, or give us a call.'), 'Something went wrong', 'error');
         }
       });
@@ -444,6 +509,7 @@ export class CartComponent implements OnInit {
       error: (err) => {
         this.submitting.set(false);
         logger.error('Stripe session creation failed:', err);
+        if (err?.status === 409) this.loadCapacity(); // the day filled up meanwhile
         this.modalService.showAlert(this.serverMessage(err, 'We couldn\'t start the card payment. Please try again in a moment.'), 'Payment Error', 'error');
       }
     });

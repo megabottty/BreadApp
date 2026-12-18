@@ -1,11 +1,13 @@
 import { Injectable, signal, computed, inject, effect } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { CalculatedRecipe, Order, PackOption } from '../logic/bakers-math';
 import { packAllowsTwoFlavors, resolvePackOptions, SecondFlavor, splitPackName } from '../logic/pack-options';
 import { ModalService } from './modal.service';
 import { TenantService } from './tenant.service';
 
 import { environment } from '../../environments/environment';
+import { PickupCapacity } from '../logic/loaf-capacity';
 
 export type FulfillmentType = 'PICKUP' | 'SHIPPING';
 
@@ -275,6 +277,11 @@ export class CartService {
   /** Pay at pickup: the server prices the bag and returns the new order's ID. */
   placePayAtPickupOrder(request: CheckoutRequest) {
     return this.http.post<{ orderId: string; totalPrice: number; duplicate?: boolean; venmoHandle?: string; venmoUrl?: string }>(this.apiUrl, request, { headers: this.headers });
+  }
+
+  /** Loaves already booked per pickup day (for the daily loaf cap). */
+  getPickupCapacity(from: string, to: string): Observable<PickupCapacity> {
+    return this.http.get<PickupCapacity>(`${this.apiUrl}/pickup-capacity`, { params: { from, to }, headers: this.headers });
   }
 
   createCheckoutSession(request: CheckoutRequest) {

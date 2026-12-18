@@ -1162,6 +1162,29 @@ label.checkbox-label:has(input:checked) {
   color: rgba(255, 255, 255, 0.85);
 }
 
+/* Daily loaf cap: fully booked days stay visible but greyed out. */
+.date-chip.full {
+  background: #F3F0E8;
+  border-style: dashed;
+  color: #b3ab9c;
+  cursor: not-allowed;
+}
+
+.date-chip.full .chip-month {
+  color: #A65D45;
+  font-weight: 600;
+}
+
+.capacity-notice {
+  margin: 0.5rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: #FBF3E6;
+  color: #6b5a3e;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
 .other-date {
   margin-top: 0.5rem;
   max-width: 260px;
