@@ -53,6 +53,20 @@ const weekdayOf = (dateStr) => (isDateStr(dateStr) ? toUtcDate(dateStr).getUTCDa
 /** Today's date in the bakery's timezone as 'YYYY-MM-DD'. */
 const todayInDenver = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver' }).format(new Date());
 
+/**
+ * The day an order counts from for the two-day turnaround: today at the
+ * bakery, or tomorrow once it's ORDER_CUTOFF_HOUR (9 PM) or later in Denver.
+ * Mirrors denverOrderDay() in src/app/logic/order-cutoff.ts.
+ */
+const ORDER_CUTOFF_HOUR = 21;
+const orderDayInDenver = (now = new Date()) => {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Denver', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'
+  }).formatToParts(now).map(p => [p.type, p.value]));
+  const day = `${parts.year}-${parts.month}-${parts.day}`;
+  return Number(parts.hour) >= ORDER_CUTOFF_HOUR ? addDays(day, 1) : day;
+};
+
 const parseSkipped = (value) => {
   if (Array.isArray(value)) return value.filter(isDateStr);
   if (typeof value === 'string') {
@@ -142,6 +156,8 @@ module.exports = {
   formatBakeDate,
   weekdayOf,
   todayInDenver,
+  orderDayInDenver,
+  ORDER_CUTOFF_HOUR,
   parseSkipped,
   skipWeek,
   unskipWeek

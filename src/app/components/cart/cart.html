@@ -139,7 +139,7 @@
             </span>
           </div>
           <div class="section-body">
-            <p class="section-hint pickup-where">🏡 From Megan's home kitchen in Salt Lake City; the exact address is in your confirmation. {{ hasSubscription() ? 'Subscriptions repeat on the day you pick.' : 'We need two days for the slow rise.' }}</p>
+            <p class="section-hint pickup-where">🏡 From Megan's home kitchen in Salt Lake City; the exact address is in your confirmation. {{ hasSubscription() ? 'Subscriptions repeat on the day you pick.' : 'We need two days for the slow rise; orders after 9 PM count from the next day.' }}</p>
             <div class="date-chips" role="radiogroup" aria-label="Pickup day">
               @for (chip of dateChips(); track chip.value) {
                 <button type="button" class="date-chip" [class.selected]="pickupDate() === chip.value" [class.full]="chip.full" role="radio"

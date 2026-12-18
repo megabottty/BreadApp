@@ -9,7 +9,7 @@
  * plain data and are unit-tested in checkout-pricing.spec.cjs.
  */
 const crypto = require('crypto');
-const { todayInDenver, addDays, weekdayOf } = require('./subscriptions.cjs');
+const { orderDayInDenver, addDays, weekdayOf } = require('./subscriptions.cjs');
 const { loadLoafCounts, loafCount, capacityProblem, DAILY_LOAF_CAP } = require('./loaf-capacity.cjs');
 
 const MAX_QTY_PER_LINE = 50;
@@ -254,13 +254,13 @@ const computeDiscount = ({ promo, lines, subtotal, loyaltyEligible }) => {
 };
 
 /**
- * Pickup date rules, in the bakery's timezone: at least LEAD_DAYS days out, and
- * Monday/Tuesday when the bag has a weekly subscription. Returns an error
- * message or null.
+ * Pickup date rules, in the bakery's timezone: at least LEAD_DAYS days after
+ * the order day (today, or tomorrow after 9 PM), and Monday/Tuesday when the
+ * bag has a weekly subscription. Returns an error message or null.
  */
-const checkPickupDate = (dateStr, { hasSubscription, today = todayInDenver(), closedDates = [] } = {}) => {
+const checkPickupDate = (dateStr, { hasSubscription, today = orderDayInDenver(), closedDates = [] } = {}) => {
   if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return 'Please choose a pickup day.';
-  if (dateStr < addDays(today, LEAD_DAYS)) return 'Pickup must be at least 48 hours from now. Please choose a later day.';
+  if (dateStr < addDays(today, LEAD_DAYS)) return 'Pickup must be at least two days out (orders after 9 PM count from the next day). Please choose a later day.';
   if (dateStr > addDays(today, 120)) return 'Please choose a pickup day within the next few months.';
   if (hasSubscription) {
     const wd = weekdayOf(dateStr);

@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SUBSCRIPTION_ACCOUNT_MESSAGE } from '../../services/subscription-gate.service';
 import { logger } from '../../utils/logger';
 import { capacityMessage, countLoaves, loavesLeft, PickupCapacity } from '../../logic/loaf-capacity';
+import { addDaysToDate, denverOrderDay } from '../../logic/order-cutoff';
 
 /** One tappable pickup day. `full` days are shown but can't be picked. */
 interface DateChip {
@@ -139,7 +140,7 @@ export class CartComponent implements OnInit {
 
   ngOnInit() {
     if (typeof window !== 'undefined') {
-      const timer = setInterval(() => this.bakeryToday.set(denverToday()), 60_000);
+      const timer = setInterval(() => this.bakeryToday.set(denverOrderDay()), 60_000);
       this.destroyRef.onDestroy(() => clearInterval(timer));
       this.loadCapacity();
     }
@@ -150,12 +151,12 @@ export class CartComponent implements OnInit {
     });
   }
 
-  /** Today's date at the bakery (Denver), refreshed every minute so a page
-   * left open past midnight still offers the right days. Matches the
-   * server's checkPickupDate rule. */
-  private bakeryToday = signal<string>(denverToday());
+  /** The day orders count from at the bakery (Denver): today, or tomorrow
+   * after 9 PM. Refreshed every minute so a page left open past 9 PM still
+   * offers the right days. Matches the server's checkPickupDate rule. */
+  private bakeryToday = signal<string>(denverOrderDay());
 
-  /** Earliest pickup day: 2 days after today at the bakery. */
+  /** Earliest pickup day: 2 days after the order day (see order-cutoff.ts). */
   minDate = computed((): string => addDaysToDate(this.bakeryToday(), 2));
 
   /** Loaves already booked per day (daily loaf cap), or null until loaded / if
@@ -195,7 +196,7 @@ export class CartComponent implements OnInit {
 
   /** Subscriptions are baked in the Monday/Tuesday batch, so instead of a free
    * date picker they choose from the next four weeks of Mondays and Tuesdays
-   * (respecting the 48-hour lead time). Each following week repeats on the
+   * (respecting the two-day lead time and 9 PM cutoff). Each following week repeats on the
    * same day. */
   subscriptionDateOptions = computed<{ value: string; label: string }[]>(() => {
     const options: { value: string; label: string }[] = [];
@@ -286,7 +287,9 @@ export class CartComponent implements OnInit {
     } else if (this.capacityProblem(this.pickupDate())) {
       missing.push({ section: 'pickup', field: 'date', message: this.capacityProblem(this.pickupDate()) as string });
     } else if (!this.isPickupDateValid(this.pickupDate())) {
-      missing.push({ section: 'pickup', field: 'date', message: this.hasSubscription() ? 'Pickup must be a Monday or Tuesday, at least 48 hours out' : 'Pickup must be at least 48 hours from now' });
+      missing.push({ section: 'pickup', field: 'date', message: this.hasSubscription()
+        ? 'Pickup must be a Monday or Tuesday, at least two days out (orders after 9 PM count from the next day)'
+        : 'Pickup must be at least two days out (orders after 9 PM count from the next day)' });
     }
     if (!this.authService.isAuthenticated() && !this.guestName().trim()) {
       missing.push({ section: 'details', field: 'name', message: 'Add your name' });
@@ -529,12 +532,3 @@ function isUsPhone(value: string): boolean {
 }
 
 /** YYYY-MM-DD for today in the bakery's timezone. */
-function denverToday(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver' }).format(new Date());
-}
-
-function addDaysToDate(date: string, days: number): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}

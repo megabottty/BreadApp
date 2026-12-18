@@ -34,6 +34,7 @@ A unified dashboard for managing everything:
 ### 2. Seamless Ordering
 - **Smart Cart**: Add loaves to the cart with real-time price updates.
 - **Guest Checkout**: Customers can order without creating an account for maximum speed.
+- **Order cutoff**: Pickup is at least two days after the order day, which is today until 9 PM Denver time and tomorrow after that (`orderDayInDenver` in `server/utils/subscriptions.cjs`, mirrored by `src/app/logic/order-cutoff.ts`; the cart's day chips shift at 9 PM).
 - **Daily loaf cap**: At most 13 sourdough loaves per pickup day (BREAD items except focaccia, rolls and the starter; monkey/star bread, cinnamon rolls, bagels and cookies don't count). Orders that aren't cancelled or failed count, and so do weekly subscriptions due that day. In the cart, a day with no room for the bag's loaves shows as "Full" ("2 left" when nearly full), and tapping it explains that the baker's capacity is maxed out. Checkout enforces it on the server (`server/utils/loaf-capacity.cjs`; `GET /api/orders/pickup-capacity` gives the counts). Orders the baker enters by hand aren't capped.
 - **Pickup & Shipping**: Supports both local pickup and shipping fulfillment options.
 

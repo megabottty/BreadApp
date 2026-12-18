@@ -79,3 +79,20 @@ describe('parseSkipped', () => {
     expect(parseSkipped(null)).toEqual([]);
   });
 });
+
+describe('orderDayInDenver (9 PM cutoff)', () => {
+  const { orderDayInDenver } = require('./subscriptions.cjs');
+  it('counts from today until 8:59 PM and from tomorrow at 9 PM (winter, MST = UTC-7)', () => {
+    expect(orderDayInDenver(new Date('2026-12-19T03:59:00Z'))).toBe('2026-12-18'); // 8:59 PM Dec 18
+    expect(orderDayInDenver(new Date('2026-12-19T04:00:00Z'))).toBe('2026-12-19'); // 9:00 PM Dec 18
+    expect(orderDayInDenver(new Date('2026-12-19T06:59:00Z'))).toBe('2026-12-19'); // 11:59 PM Dec 18
+    expect(orderDayInDenver(new Date('2026-12-19T07:00:00Z'))).toBe('2026-12-19'); // midnight Dec 19
+  });
+  it('uses daylight time in summer (MDT = UTC-6)', () => {
+    expect(orderDayInDenver(new Date('2026-07-04T02:59:00Z'))).toBe('2026-07-03'); // 8:59 PM Jul 3
+    expect(orderDayInDenver(new Date('2026-07-04T03:00:00Z'))).toBe('2026-07-04'); // 9:00 PM Jul 3
+  });
+  it('rolls over month and year ends', () => {
+    expect(orderDayInDenver(new Date('2027-01-01T04:30:00Z'))).toBe('2027-01-01'); // 9:30 PM Dec 31
+  });
+});

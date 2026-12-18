@@ -108,7 +108,7 @@ describe('checkPickupDate', () => {
   const today = '2026-11-16'; // a Monday
 
   it('needs at least two days', () => {
-    expect(checkPickupDate('2026-11-17', { today })).toMatch(/48 hours/);
+    expect(checkPickupDate('2026-11-17', { today })).toMatch(/at least two days out/);
     expect(checkPickupDate('2026-11-18', { today })).toBeNull();
   });
 

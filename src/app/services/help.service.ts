@@ -47,7 +47,7 @@ export class HelpService {
       title: 'Welcome to The Daily Dough',
       content: [
         'The Daily Dough is Megan\'s home bakery in Salt Lake City: naturally leavened sourdough, raised by a 32-year-old starter and baked in small batches. Everything you see here is made by hand and picked up from her home kitchen.',
-        'To order: tap a bake to read about it, then "Add to Bag". Some loaves offer extras like sliced or double-baked. When you\'re ready, open your Bag, choose a pickup day (at least two days out so the dough gets its slow rise), enter your details, and pay by card or at pickup.',
+        'To order: tap a bake to read about it, then "Add to Bag". Some loaves offer extras like sliced or double-baked. When you\'re ready, open your Bag, choose a pickup day (at least two days out so the dough gets its slow rise; orders placed after 9 PM count from the next day), enter your details, and pay by card or at pickup.',
         'Want bread every week? Tap "Subscribe" on any bake. Subscriptions need a free account so your weekly order stays linked to you. Pickups are Mondays or Tuesdays, and each Thursday you\'ll get a text or email asking if you want that week\'s bread. Reply YES or SKIP, or pause and cancel anytime from your profile.',
         'Pickup is from Megan\'s home; the exact address is in your confirmation. Questions? Use the contact form at the bottom of the page, email megan@thedailydough.store, or say hi on Instagram @the.daily.dough.'
       ]
