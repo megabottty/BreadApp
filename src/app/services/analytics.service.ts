@@ -1,12 +1,18 @@
 import { Injectable } from '@angular/core';
 import { Order, CalculatedRecipe } from '../logic/bakers-math';
+import { orderProfit } from '../logic/order-profit';
 
 export interface RevenueMetric {
   date: string;
+  /** Sales, not counting sales tax. */
   revenue: number;
+  /** Ingredient cost + card processing cost. */
   cost: number;
   profit: number;
   orderCount: number;
+  salesTax: number;
+  ingredientCost: number;
+  cardCost: number;
 }
 
 export interface CategoryMetric {
@@ -31,27 +37,23 @@ export class AnalyticsService {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
-      metrics[dateStr] = { date: dateStr, revenue: 0, cost: 0, profit: 0, orderCount: 0 };
+      metrics[dateStr] = { date: dateStr, revenue: 0, cost: 0, profit: 0, orderCount: 0, salesTax: 0, ingredientCost: 0, cardCost: 0 };
     }
 
     orders.forEach(order => {
+      if (order.status === 'CANCELLED') return;
       // Use createdAt for completed/historical data or pickupDate for future projections
       const datePart = order.createdAt ? order.createdAt.split('T')[0] : (order.pickupDate ? order.pickupDate.split('T')[0] : null);
-      if (datePart && metrics[datePart]) {
-        metrics[datePart].revenue += order.totalPrice;
-        metrics[datePart].orderCount += 1;
-
-        // Calculate cost for this order
-        let orderCost = 0;
-        order.items.forEach(item => {
-          const recipe = recipes.find(r => r.id === item.recipeId) || recipes.find(r => r.name === item.name);
-          if (recipe) {
-            orderCost += (recipe.totalCost || 0) * (item.quantity || 1);
-          }
-        });
-        metrics[datePart].cost += orderCost;
-        metrics[datePart].profit = metrics[datePart].revenue - metrics[datePart].cost;
-      }
+      const day = datePart ? metrics[datePart] : undefined;
+      if (!day) return;
+      const result = orderProfit(order, recipes);
+      day.revenue += result.sales;
+      day.salesTax += result.salesTax;
+      day.ingredientCost += result.ingredientCost;
+      day.cardCost += result.cardCost;
+      day.cost += result.ingredientCost + result.cardCost;
+      day.profit = day.revenue - day.cost;
+      day.orderCount += 1;
     });
 
     return Object.values(metrics).sort((a, b) => a.date.localeCompare(b.date));

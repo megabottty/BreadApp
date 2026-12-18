@@ -21,21 +21,35 @@
     <!-- KPIs -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <span class="label">Total Revenue</span>
+        <span class="label">
+          Total Revenue
+          <span class="tooltip-icon" title="What customers paid in the last 30 days, not counting sales tax (that goes to the state) or cancelled orders.">ⓘ</span>
+        </span>
         <span class="value">{{ summaryStats().totalRevenue | currency }}</span>
         <span class="trend positive">Last 30 Days</span>
+        @if (summaryStats().salesTax > 0) {
+          <span class="kpi-breakdown">Excludes {{ summaryStats().salesTax | currency }} sales tax</span>
+        }
       </div>
       <div class="kpi-card">
-        <span class="label">Total Profit</span>
+        <span class="label">
+          Total Profit
+          <span class="tooltip-icon" title="Revenue minus ingredient costs (from your recipes), card processing costs ($2 + 3% per card order), and expenses logged in the Ledger other than ingredient purchases.">ⓘ</span>
+        </span>
         <span class="value">{{ summaryStats().totalProfit | currency }}</span>
         <span class="trend" [class.positive]="summaryStats().margin > 20">
           {{ summaryStats().margin | number:'1.1-1' }}% Margin
+        </span>
+        <span class="kpi-breakdown">
+          Ingredients −{{ summaryStats().ingredientCost | currency }}
+          · Card fees −{{ summaryStats().cardCost | currency }}
+          · Expenses −{{ summaryStats().otherExpenses | currency }}
         </span>
       </div>
       <div class="kpi-card">
         <span class="label">Avg Order Value</span>
         <span class="value">{{ summaryStats().aov | currency }}</span>
-        <span class="trend">{{ summaryStats().orderCount }} total orders</span>
+        <span class="trend">{{ summaryStats().orderCount }} orders (excl. cancelled)</span>
       </div>
       <div class="kpi-card">
         <span class="label">

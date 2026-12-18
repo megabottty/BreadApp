@@ -67,6 +67,14 @@
   font-weight: 600;
 }
 
+.kpi-card .kpi-breakdown {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
 /* Charts Grid */
 .charts-main-grid {
   display: grid;

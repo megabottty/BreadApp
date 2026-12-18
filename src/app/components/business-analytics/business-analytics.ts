@@ -2,8 +2,10 @@ import { Component, inject, signal, computed, effect, AfterViewInit } from '@ang
 import { HelpService } from '../../services/help.service';
 import { RecipeService } from '../../services/recipe.service';
 import { CommonModule, CurrencyPipe, PercentPipe, DecimalPipe } from '@angular/common';
-import { AnalyticsService } from '../../services/analytics.service';
-import { Order, CalculatedRecipe } from '../../logic/bakers-math';
+import { AnalyticsService, RevenueMetric } from '../../services/analytics.service';
+import { Order, CalculatedRecipe, Recipe, calculateBakersMath } from '../../logic/bakers-math';
+import { Expense, TaxService } from '../../services/tax.service';
+import { firstValueFrom } from 'rxjs';
 import { TenantService } from '../../services/tenant.service';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
@@ -32,10 +34,20 @@ export class BusinessAnalyticsComponent implements AfterViewInit {
   private helpService = inject(HelpService);
   private modalService = inject(ModalService);
   private recipeService = inject(RecipeService);
+  private taxService = inject(TaxService);
 
   allOrders = signal<Order[]>([]);
-  // Source of truth for recipes is RecipeService.savedRecipes
-  savedRecipes = this.recipeService.savedRecipes;
+  /** Recipes with their costs worked out. RecipeService holds them as stored,
+   * without `totalCost`, which made every order cost $0 here. */
+  savedRecipes = computed((): CalculatedRecipe[] => this.recipeService.savedRecipes().map((recipe: CalculatedRecipe): CalculatedRecipe => {
+    try {
+      return calculateBakersMath(recipe as Recipe);
+    } catch {
+      return recipe;
+    }
+  }));
+  /** Expenses logged in the Ledger (empty if they can't be loaded). */
+  expenses = signal<Expense[]>([]);
   isLoading = signal(true);
   forecastItems = signal<ForecastItem[]>([]);
   topSellers = signal<TopSellerItem[]>([]);
@@ -48,13 +60,25 @@ export class BusinessAnalyticsComponent implements AfterViewInit {
 
   summaryStats = computed(() => {
     const metrics = this.revenueMetrics();
-    const totalRevenue = metrics.reduce((sum, m) => sum + m.revenue, 0);
-    const totalProfit = metrics.reduce((sum, m) => sum + m.profit, 0);
+    const sum = (pick: (m: RevenueMetric) => number): number => metrics.reduce((total, m) => total + pick(m), 0);
+    const totalRevenue = sum(m => m.revenue);
+    const salesTax = sum(m => m.salesTax);
+    const ingredientCost = sum(m => m.ingredientCost);
+    const cardCost = sum(m => m.cardCost);
+    // Logged expenses in the same 30 days. Ingredient purchases are left out:
+    // ingredients are already counted per order from the recipes, and
+    // counting the grocery receipts too would subtract them twice.
+    const from = metrics[0]?.date ?? '';
+    const to = metrics[metrics.length - 1]?.date ?? '';
+    const otherExpenses = this.expenses()
+      .filter(e => e.category !== 'INGREDIENTS' && e.date >= from && e.date <= to)
+      .reduce((total, e) => total + (Number(e.amount) || 0), 0);
+    const totalProfit = totalRevenue - ingredientCost - cardCost - otherExpenses;
     const margin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
-    const orderCount = this.allOrders().length;
+    const orderCount = sum(m => m.orderCount);
     const aov = orderCount > 0 ? totalRevenue / orderCount : 0;
 
-    return { totalRevenue, totalProfit, margin, orderCount, aov };
+    return { totalRevenue, salesTax, ingredientCost, cardCost, otherExpenses, totalProfit, margin, orderCount, aov };
   });
 
   forecastSummary = computed(() => {
@@ -183,6 +207,12 @@ export class BusinessAnalyticsComponent implements AfterViewInit {
     this.isLoading.set(true);
     const headers = new HttpHeaders().set('x-tenant-slug', slug);
 
+    // Expenses load on their own so a failure there doesn't hide the rest.
+    const since = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    firstValueFrom(this.taxService.getExpenses(since))
+      .then((expenses: Expense[]) => this.expenses.set(expenses || []))
+      .catch((err: unknown) => console.warn('Expenses unavailable for insights', err));
+
     // Concurrent load (recipes handled by RecipeService)
     Promise.all([
       this.http.get<Order[]>(`${environment.apiUrl}/orders`, { headers }).toPromise(),
@@ -190,8 +220,6 @@ export class BusinessAnalyticsComponent implements AfterViewInit {
       this.http.get<TopSellersResponse>(`${environment.apiUrl}/orders/analytics/top-sellers`, { headers }).toPromise()
     ]).then(([orders, forecastResponse, topSellersResponse]) => {
       this.allOrders.set(orders || []);
-      // Read recipes from RecipeService's signal (it was requested above)
-      this.savedRecipes.set(this.recipeService.savedRecipes());
       this.forecastItems.set(forecastResponse?.items || []);
       this.forecastMeta.set(forecastResponse?.forecast || null);
       this.topSellers.set(topSellersResponse?.items || []);
