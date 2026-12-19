@@ -7,8 +7,8 @@ describe('photo variants', () => {
     expect(isStoredPhoto(stored)).toBe(true);
     expect(smallPhoto(stored)).toBe(stored.replace('.webp', '-400.webp'));
     expect(fullPhotoSrcSet(stored)).toBe(`${stored.replace('.webp', '-400.webp')} 400w, ${stored} 1600w`);
-    expect(cardPhotoSrcSet(stored)).toContain('-card-400.webp 400w');
-    expect(cardPhotoSrcSet(stored)).toContain('-card-800.webp 800w');
+    expect(cardPhotoSrcSet(stored)).toContain('-card-400.webp?v=2 400w');
+    expect(cardPhotoSrcSet(stored)).toContain('-card-800.webp?v=2 800w');
   });
 
   it('leaves other photos alone', () => {

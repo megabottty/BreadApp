@@ -20,8 +20,16 @@ export function fullPhotoSrcSet(url: string): string {
   return isStoredPhoto(url) ? `${smallPhoto(url)} 400w, ${url} 1600w` : '';
 }
 
+/**
+ * Bump when the card renditions are regenerated in place (they're cached for
+ * a year, so browsers only fetch new ones under a new URL).
+ * v2 (2026-12-18): tall photos shown whole over a blurred backdrop.
+ */
+export const CARD_VERSION = 2;
+
 /** srcset of the 16:10 card crops, or '' when there are no siblings. */
 export function cardPhotoSrcSet(url: string): string {
   if (!isStoredPhoto(url)) return '';
-  return `${url.replace(/\.webp$/i, '-card-400.webp')} 400w, ${url.replace(/\.webp$/i, '-card-800.webp')} 800w`;
+  const card = (width: number): string => `${url.replace(/\.webp$/i, `-card-${width}.webp`)}?v=${CARD_VERSION}`;
+  return `${card(400)} 400w, ${card(800)} 800w`;
 }

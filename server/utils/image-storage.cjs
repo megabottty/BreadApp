@@ -17,7 +17,14 @@ const SMALL_SUFFIX = `-${SMALL_IMAGE_WIDTH}`;
 // crops them: "<name>-card-400.webp" and "<name>-card-800.webp" (for 2x screens).
 // (sharp's "attention"/"entropy" crops were tried and picked pan edges and
 // floor over the bread, so the crop stays centered.)
+// Tall photos are different: a 16:10 band across the middle of a phone shot
+// shows a slice of the loaf, so those cards show the middle 5:7 of the photo
+// whole, centered over a blurred copy of itself.
 const CARD_SIZES = [{ width: 400, height: 250 }, { width: 800, height: 500 }];
+// Taller than this (height / width) counts as a tall photo.
+const TALL_RATIO = 1.1;
+// How much of a tall photo the card keeps: width x (width * TALL_REGION_RATIO).
+const TALL_REGION_RATIO = 1.4;
 const CARD_QUALITY = 80;
 const WEBP_QUALITY = 82;
 // A light sharpen after downscaling brings back crust and crumb texture.
@@ -121,15 +128,46 @@ async function makeSmallVariant(buffer) {
 }
 
 /**
- * The card-shaped renditions ([{ width, buffer }]), center-cropped to 16:10 like
- * the storefront card. Empty if sharp is unavailable or the image can't be decoded.
+ * A tall photo in a wide card: the middle of the photo shown whole, over a
+ * blurred, slightly darkened copy that fills the rest of the card.
+ */
+async function tallCard(buffer, meta, width, height) {
+  const regionHeight = Math.min(meta.height, Math.round(meta.width * TALL_REGION_RATIO));
+  const region = await sharp(buffer)
+    .extract({ left: 0, top: Math.round((meta.height - regionHeight) / 2), width: meta.width, height: regionHeight })
+    .toBuffer();
+  const backdrop = await sharp(buffer)
+    .resize({ width, height, fit: 'cover' })
+    .blur(Math.max(8, width / 30))
+    .modulate({ brightness: 0.92 })
+    .toBuffer();
+  const photo = await sharp(region).resize({ width, height, fit: 'inside' }).sharpen(SHARPEN).toBuffer();
+  const photoMeta = await sharp(photo).metadata();
+  return sharp(backdrop)
+    .composite([{ input: photo, left: Math.round((width - photoMeta.width) / 2), top: Math.round((height - photoMeta.height) / 2) }])
+    .webp({ quality: CARD_QUALITY })
+    .toBuffer();
+}
+
+/**
+ * The card-shaped renditions ([{ width, buffer }]): wide photos center-cropped
+ * to 16:10 like the storefront card, tall ones shown whole over a blurred
+ * backdrop (see tallCard). Empty if sharp is unavailable or the image can't be decoded.
  */
 async function makeCardVariants(buffer) {
   if (!sharp) return [];
+  let meta;
+  try {
+    meta = await sharp(buffer).metadata();
+  } catch (e) {
+    console.warn('[Image Storage] Card variant failed:', e.message);
+    return [];
+  }
+  const isTall = meta.width > 0 && meta.height / meta.width > TALL_RATIO;
   const variants = [];
   for (const { width, height } of CARD_SIZES) {
     try {
-      const out = await sharp(buffer)
+      const out = isTall ? await tallCard(buffer, meta, width, height) : await sharp(buffer)
         .resize({ width, height, fit: 'cover', position: 'centre', withoutEnlargement: true })
         .sharpen(SHARPEN)
         .webp({ quality: CARD_QUALITY })
