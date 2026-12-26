@@ -58,7 +58,7 @@ const resolveAddons = (recipe) => {
   } else if (isBread && !isRoll) {
     addons = [{ name: 'Sliced', price: 2.0 }, { name: 'Double Baked (Extra Crusty)', price: 1.0 }];
   } else if (isCinnamonRoll) {
-    addons = [{ name: 'Extra Frosting', price: 1.5 }, { name: 'Warm it up', price: 0 }];
+    addons = [{ name: 'Extra Frosting', price: 1.5 }];
   }
   if (isMonkeyBread) {
     addons = addons.filter(a => !/slice|baked|crunchy|crusty/.test(a.name.toLowerCase()));

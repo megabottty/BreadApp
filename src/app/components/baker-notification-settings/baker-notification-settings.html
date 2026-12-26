@@ -1,5 +1,26 @@
 <div class="notification-settings">
-  <p class="intro">Choose which bakery events reach you, and whether each comes by text, email, or both.</p>
+  <p class="intro">Choose which bakery events reach you, and whether each comes by text, email, or a phone notification.</p>
+
+  <section class="push-card" aria-labelledby="push-card-title">
+    <div class="push-text">
+      <strong id="push-card-title">📱 Phone notifications on this device</strong>
+      @switch (pushState()) {
+        @case ('on') { <span>On. New orders pop up here even when the app is closed.</span> }
+        @case ('needs-install') { <span>On iPhone, tap Share → <em>Add to Home Screen</em>, open The Daily Dough from your Home Screen, then come back here.</span> }
+        @case ('blocked') { <span>Notifications are blocked for this site. Allow them in Settings → Notifications (or your browser's site settings).</span> }
+        @case ('unsupported') { <span>This browser can't receive notifications. Try Safari from your Home Screen on iPhone, or Chrome.</span> }
+        @default { <span>Get a buzz the moment an order comes in. Free, and no text-message setup needed.</span> }
+      }
+    </div>
+    <div class="push-actions">
+      @if (pushState() === 'on') {
+        <button type="button" class="btn-test" [disabled]="pushBusy()" (click)="sendPushTest()">Send test</button>
+        <button type="button" class="btn-test" [disabled]="pushBusy()" (click)="disablePush()">Turn off</button>
+      } @else if (pushState() === 'off') {
+        <button type="button" class="btn-save" [disabled]="pushBusy()" (click)="enablePush()">{{ pushBusy() ? 'Turning on…' : 'Turn on' }}</button>
+      }
+    </div>
+  </section>
 
   @if (loadFailed()) {
     <p class="load-failed">We couldn't load your saved settings, so these are the defaults. Saving will still work.</p>
@@ -41,6 +62,11 @@
             <input type="checkbox" [checked]="draft().events[row.event].email" (change)="toggle(row.event, 'email', $any($event.target).checked)" [attr.aria-label]="row.title + ' by email'">
             <span class="track"><span class="knob"></span></span>
             <span class="switch-label">Email</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" [checked]="!!draft().events[row.event].push" (change)="toggle(row.event, 'push', $any($event.target).checked)" [attr.aria-label]="row.title + ' by phone notification'">
+            <span class="track"><span class="knob"></span></span>
+            <span class="switch-label">Phone</span>
           </label>
         </div>
       </div>

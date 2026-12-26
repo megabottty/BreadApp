@@ -86,6 +86,7 @@ const checkoutNotify = {
   onNewOrder: async (tenantId, order) => {
     bakerNotify.notifyBaker(supabase, tenantId, 'newOrder', {
       subject: `New order #${order.id} from ${order.customerName}`,
+      url: '/manage-orders',
       text: bakerNotify.newOrderText({
         orderId: order.id,
         customerName: order.customerName,

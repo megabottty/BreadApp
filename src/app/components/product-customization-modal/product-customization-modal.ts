@@ -117,8 +117,7 @@ export class ProductCustomizationModalComponent {
         ];
       } else if (isCinnamonRoll) {
         addons = [
-          { name: 'Extra Frosting', price: 1.50, selected: false },
-          { name: 'Warm it up', price: 0, selected: false }
+          { name: 'Extra Frosting', price: 1.50, selected: false }
         ];
       }
     }

@@ -30,23 +30,17 @@ export class PwaService {
       (window.navigator as any).standalone === true
     );
 
-    /*
-    // Register Service Worker
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').then(reg => {
-        console.log('[PWA] Service Worker registered:', reg.scope);
-      }).catch(err => {
-        console.error('[PWA] Service Worker registration failed:', err);
-      });
-    }
-    */
-
-    // If a service worker is already registered, unregister it to clear cache
+    // Old installs had a caching service worker: unregister any worker that
+    // isn't carrying the baker's phone-notification subscription. /sw.js now
+    // caches nothing; PushNotificationService registers it when push is on.
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(registrations => {
         for (const registration of registrations) {
-          registration.unregister();
-          logger.info('[PWA] Service Worker unregistered');
+          registration.pushManager.getSubscription().then(subscription => {
+            if (subscription) return;
+            registration.unregister();
+            logger.info('[PWA] Service Worker unregistered');
+          }).catch(() => registration.unregister());
         }
       });
     }

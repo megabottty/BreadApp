@@ -4,7 +4,8 @@ import { CommonModule, DecimalPipe, DatePipe, KeyValuePipe } from '@angular/comm
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { FormsModule } from '@angular/forms';
-import { Order, CalculatedRecipe, aggregateOrders, calculateMasterDough } from '../../logic/bakers-math';
+import { Order, OrderItem, CalculatedRecipe, aggregateOrders, calculateMasterDough, findRecipeForItemName } from '../../logic/bakers-math';
+import { ManualOrderOption, buildManualOrderOptions, filterManualOrderOptions, toManualOrderItem } from '../../logic/manual-order-options';
 import { RecipeService } from '../../services/recipe.service';
 import { NotificationService } from '../../services/notification.service';
 import { AuthService } from '../../services/auth.service';
@@ -124,7 +125,16 @@ export class OrdersManagerComponent implements OnInit {
     items: [],
     notes: ''
   });
-  manualOrderItem = signal<{ recipeId: string, quantity: number }>({ recipeId: '', quantity: 1 });
+  /** Every product and pack, A→Z, for the manual-order picker. */
+  manualOrderOptions = computed<ManualOrderOption[]>(() => buildManualOrderOptions(this.savedRecipes()));
+  manualSearch = signal<string>('');
+  manualQuantity = signal<number>(1);
+  filteredManualOptions = computed<ManualOrderOption[]>(() =>
+    filterManualOrderOptions(this.manualOrderOptions(), this.manualSearch())
+  );
+  manualOrderTotal = computed<number>(() =>
+    (this.manualOrder().items || []).reduce((sum: number, item: OrderItem) => sum + (item.lineTotal || 0), 0)
+  );
 
   aggregatedOrders = computed(() => {
     return aggregateOrders(this.allOrders(), this.bakeDate());
@@ -388,7 +398,7 @@ export class OrdersManagerComponent implements OnInit {
   }
 
   getRecipeCategory(recipeName: string): string {
-    const recipe = this.savedRecipes().find(r => r.name === recipeName);
+    const recipe = findRecipeForItemName(recipeName, this.savedRecipes());
     return recipe?.category || 'BREAD';
   }
 
@@ -397,7 +407,7 @@ export class OrdersManagerComponent implements OnInit {
   }
 
   getItemIngredients(itemName: string, quantity: number) {
-    const recipe = this.savedRecipes().find(r => r.name === itemName);
+    const recipe = findRecipeForItemName(itemName, this.savedRecipes());
     if (!recipe) return [];
     return recipe.ingredients.map(ing => ({
       name: ing.name,
@@ -406,45 +416,38 @@ export class OrdersManagerComponent implements OnInit {
   }
 
   // Manual Order Methods
-  openManualOrder() {
+  openManualOrder(): void {
     this.manualOrder.set({
       customerName: '',
       customerPhone: '',
       type: 'PICKUP',
+      orderSource: 'PHONE',
       status: 'PENDING',
       items: [],
       notes: '',
       pickupDate: this.bakeDate()
     });
+    this.manualSearch.set('');
+    this.manualQuantity.set(1);
     this.showManualOrderModal.set(true);
   }
 
-  addManualItem() {
-    const item = this.manualOrderItem();
-    if (!item.recipeId) return;
-
-    const recipe = this.savedRecipes().find(r => r.id === item.recipeId);
-    if (!recipe) return;
-
-    const items = this.manualOrder().items || [];
-    items.push({
-      recipeId: recipe.id || '',
-      name: recipe.name,
-      quantity: item.quantity,
-      weightGrams: (recipe.ingredients.reduce((sum, ing) => sum + ing.weight, 0)) * item.quantity
-    });
-
-    this.manualOrder.update(prev => ({ ...prev, items }));
-    this.manualOrderItem.set({ recipeId: '', quantity: 1 });
+  addManualItem(option: ManualOrderOption): void {
+    const item = toManualOrderItem(option, this.manualQuantity());
+    this.manualOrder.update(prev => ({ ...prev, items: [...(prev.items || []), item] }));
+    this.manualQuantity.set(1);
+    this.manualSearch.set('');
   }
 
-  removeManualItem(index: number) {
-    const items = this.manualOrder().items || [];
-    items.splice(index, 1);
-    this.manualOrder.update(prev => ({ ...prev, items }));
+  stepManualQuantity(delta: number): void {
+    this.manualQuantity.update(q => Math.max(1, Math.min(99, (Number(q) || 1) + delta)));
   }
 
-  saveManualOrder() {
+  removeManualItem(index: number): void {
+    this.manualOrder.update(prev => ({ ...prev, items: (prev.items || []).filter((_, i) => i !== index) }));
+  }
+
+  saveManualOrder(): void {
     const order = this.manualOrder();
     if (!order.customerName || !order.items || order.items.length === 0) {
       this.modalService.showAlert('Please enter customer name and at least one item.', 'Missing Info', 'warning');
@@ -452,10 +455,7 @@ export class OrdersManagerComponent implements OnInit {
     }
 
     const orderId = 'M-' + Math.random().toString(36).substring(7).toUpperCase();
-    const totalPrice = (order.items || []).reduce((sum, item) => {
-      const recipe = this.savedRecipes().find(r => r.id === item.recipeId);
-      return sum + (recipe?.price || 0) * item.quantity;
-    }, 0);
+    const totalPrice = Math.round(this.manualOrderTotal() * 100) / 100;
 
     const finalOrder: Order = {
       id: orderId,
@@ -463,9 +463,10 @@ export class OrdersManagerComponent implements OnInit {
       customerName: order.customerName || '',
       customerPhone: order.customerPhone || '',
       type: order.type as 'PICKUP' | 'SHIPPING',
+      orderSource: order.orderSource || 'PHONE',
       status: 'PENDING',
       pickupDate: order.pickupDate || this.bakeDate(),
-      items: order.items as any[],
+      items: order.items,
       notes: order.notes,
       totalPrice: totalPrice,
       shippingCost: 0,

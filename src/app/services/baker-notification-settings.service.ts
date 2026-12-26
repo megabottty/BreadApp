@@ -9,6 +9,8 @@ export type BakerAlertEvent = 'newOrder' | 'ordersDue' | 'lowStock';
 export interface BakerAlertChannels {
   sms: boolean;
   email: boolean;
+  /** Phone push notification to devices that turned it on. */
+  push?: boolean;
 }
 
 export interface BakerNotificationSettings {
@@ -26,6 +28,8 @@ export interface BakerNotificationSettingsPatch {
 export interface BakerTestAlertResult {
   sms: boolean;
   email: boolean;
+  /** Devices the test push reached. */
+  push?: number;
   skipped?: string;
 }
 
@@ -33,9 +37,9 @@ export const DEFAULT_BAKER_NOTIFICATION_SETTINGS: BakerNotificationSettings = {
   phone: null,
   email: null,
   events: {
-    newOrder: { sms: true, email: true },
-    ordersDue: { sms: true, email: true },
-    lowStock: { sms: false, email: true }
+    newOrder: { sms: true, email: true, push: true },
+    ordersDue: { sms: true, email: true, push: false },
+    lowStock: { sms: false, email: true, push: false }
   }
 };
 

@@ -642,3 +642,20 @@ DO $$ BEGIN
         ALTER POLICY "Bakers can manage their own expenses" ON bakery_expenses USING ((auth.jwt()->'app_metadata'->>'tenant_id')::uuid = tenant_id);
     END IF;
 END $$;
+
+-- Phone push notifications for the baker (new orders). One row per device
+-- that tapped "Allow"; dead endpoints (404/410) are deleted on send. Read and
+-- written only by the server's service key, so RLS is on with no policies.
+-- See server/utils/push.cjs.
+CREATE TABLE IF NOT EXISTS bakery_push_subscriptions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID REFERENCES bakery_tenants(id) ON DELETE CASCADE,
+    user_id UUID,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_agent TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_tenant ON bakery_push_subscriptions(tenant_id);
+ALTER TABLE bakery_push_subscriptions ENABLE ROW LEVEL SECURITY;

@@ -202,7 +202,7 @@
               <div class="batch-items">
                 @for (item of batch.items; track item.name) {
                   <div class="batch-item">
-                    <span>{{item.quantity}}x {{item.name}}</span>
+                    <span>{{ item.packCount || item.quantity }}× {{ item.name }} · {{ (item.lineTotal || 0) | currency }}</span>
                   </div>
                 }
               </div>
@@ -320,27 +320,44 @@
 
           <div class="manual-items-section">
             <h3>Items</h3>
-            <div class="add-item-row">
-              <label for="manual-recipe-select" class="sr-only">Select recipe</label>
-              <select id="manual-recipe-select" [(ngModel)]="manualOrderItem().recipeId">
-                <option value="">Select a recipe...</option>
-                @for (recipe of savedRecipes(); track recipe.id) {
-                  <option [value]="recipe.id">{{recipe.name}} ({{recipe.price | currency}})</option>
+            <div class="manual-picker">
+              <div class="manual-picker-controls">
+                <label for="manual-product-search" class="sr-only">Search products</label>
+                <input type="search" id="manual-product-search" class="manual-search"
+                       placeholder="Search…"
+                       [ngModel]="manualSearch()" (ngModelChange)="manualSearch.set($event)" autocomplete="off">
+                <div class="qty-stepper" role="group" aria-label="Quantity to add">
+                  <button type="button" class="btn-step" (click)="stepManualQuantity(-1)" aria-label="Fewer">−</button>
+                  <span class="qty-value" aria-live="polite">{{ manualQuantity() }}</span>
+                  <button type="button" class="btn-step" (click)="stepManualQuantity(1)" aria-label="More">+</button>
+                </div>
+              </div>
+              <ul class="manual-options" aria-label="Products, tap to add">
+                @for (option of filteredManualOptions(); track option.key) {
+                  <li>
+                    <button type="button" class="manual-option" (click)="addManualItem(option)"
+                            [attr.aria-label]="'Add ' + manualQuantity() + ' × ' + option.label">
+                      <span class="option-name">{{ option.label }}@if (option.isHidden) { <span class="option-hidden">(hidden)</span> }</span>
+                      <span class="option-price">{{ option.price | currency }}</span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="manual-empty">No products match “{{ manualSearch() }}”.</li>
                 }
-              </select>
-              <label for="manual-quantity" class="sr-only">Quantity</label>
-              <input type="number" id="manual-quantity" [(ngModel)]="manualOrderItem().quantity" min="1" style="width: 60px;" aria-label="Quantity">
-              <button class="btn-small" (click)="addManualItem()">Add</button>
+              </ul>
             </div>
 
             <div class="manual-items-list">
               @for (item of manualOrder().items; track $index) {
                 <div class="manual-item">
-                  <span>{{item.quantity}}x {{item.name}}</span>
+                  <span>{{ item.packCount || item.quantity }}× {{ item.name }} · {{ (item.lineTotal || 0) | currency }}</span>
                   <button class="btn-remove" (click)="removeManualItem($index)" [attr.aria-label]="'Remove ' + item.name">×</button>
                 </div>
               }
             </div>
+            @if (manualOrder().items?.length) {
+              <p class="manual-total">Total: <strong>{{ manualOrderTotal() | currency }}</strong></p>
+            }
           </div>
 
           <div class="form-group">

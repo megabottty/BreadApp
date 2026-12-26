@@ -71,7 +71,8 @@ Legend: ✅ Implemented · ⚠️ Partial · ❌ Missing/Planned
 | Top Sellers | ✅ Implemented | Dedicated top sellers table in **Business Insights** backed by backend snapshot API. | Ranked by revenue + units over last 30 days. |
 | Supply Planning / Inventory Forecasting | ✅ Implemented | Supply planning table in **Inventory** tab with forecast-driven reorder recommendations. | Uses 30-day forecast, 7-day lead time, safety buffer. |
 | Support pop-up events / farmers markets | ❌ Missing | — | Needs events/market calendar + order/channel tagging. |
-| Walk‑in orders | ✅ Implemented | POS terminal + order source tracking. | — |
+| Walk‑in orders | ✅ Implemented | POS terminal + order source tracking. **Manual orders** list every product and pack size A→Z with search, priced per pack. | — |
+| Baker new-order alerts | ✅ Implemented | Text, email and **phone push notifications** (Web Push to the installed site), each switchable per event in Business Settings. | Texts need Twilio toll-free verification. |
 | Marketing campaigns | ⚠️ Partial | Promo code manager in **Ledger**. | Full campaign orchestration missing. |
 | Recurring customer orders | ✅ Implemented | Subscribe & Save-style choice in the product dialog, cart badge + summary, account required (UI + `create-checkout-session` guard), Stripe subscription-mode checkout. One `bakery_subscriptions` row per recurring item with the customer's Monday/Tuesday pickup day, contact details and Stripe subscription id. **Skip a week** from the profile / `/subscriptions` (or by texting SKIP); the skipped week is credited on the customer's Stripe balance. A daily scheduler rolls bake dates forward and sends the **Thursday check-in** (text and/or email: reply YES to confirm, SKIP to skip). | Weekly only (no other intervals). |
 | Capacity planning / bottlenecks | ⚠️ Partial | Oven capacity setting + Smart Batching foundations. | No capacity/bottleneck visualization or staffing plan. |

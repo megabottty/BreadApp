@@ -538,11 +538,24 @@ export function aggregateOrders(orders: Order[], bakeDate: string) {
 /**
  * Calculates the total ingredients needed for a set of aggregated orders.
  */
+/**
+ * The recipe an order item's name refers to. Pack and add-on items are saved
+ * as "Cinnamon Roll (4 Pack)" or "Sourdough + Sliced", so after an exact match
+ * this falls back to the longest recipe name the item name starts with.
+ */
+export function findRecipeForItemName<T extends Recipe>(itemName: string, recipes: T[]): T | undefined {
+  const exact = recipes.find(r => r.name === itemName);
+  if (exact) return exact;
+  return recipes
+    .filter(r => r.name && (itemName.startsWith(`${r.name} (`) || itemName.startsWith(`${r.name} + `)))
+    .sort((a, b) => b.name.length - a.name.length)[0];
+}
+
 export function calculateMasterDough(aggregatedOrders: Record<string, number>, recipes: Recipe[]) {
   const masterIngredients: Record<string, { weight: number, type: IngredientType }> = {};
 
   Object.entries(aggregatedOrders).forEach(([recipeName, quantity]) => {
-    const recipe = recipes.find(r => r.name === recipeName);
+    const recipe = findRecipeForItemName(recipeName, recipes);
     if (recipe) {
       recipe.ingredients.forEach(ing => {
         if (!masterIngredients[ing.name]) {

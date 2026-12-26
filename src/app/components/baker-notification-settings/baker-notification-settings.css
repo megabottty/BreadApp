@@ -240,3 +240,38 @@
   opacity: 0.6;
   cursor: wait;
 }
+
+/* This device's phone notifications */
+.push-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem;
+  border: 1.5px solid var(--accent-sage);
+  border-radius: var(--radius-md, 8px);
+  background: color-mix(in srgb, var(--accent-sage) 8%, transparent);
+}
+
+.push-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1 1 16rem;
+  line-height: 1.45;
+}
+
+.push-text span {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.push-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+@media (max-width: 520px) {
+  .row-switches { flex-wrap: wrap; }
+}

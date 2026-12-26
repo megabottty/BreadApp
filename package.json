@@ -59,7 +59,8 @@
     "sharp": "^0.35.4",
     "stripe": "^20.2.0",
     "tslib": "^2.3.0",
-    "twilio": "^5.11.2"
+    "twilio": "^5.11.2",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@angular/build": "^21.2.8",

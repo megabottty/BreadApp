@@ -11,6 +11,7 @@ const venmo = require('../utils/venmo.cjs');
 const reviewLink = require('../utils/review-link.cjs');
 const { normalizePhone } = require('../utils/phone.cjs');
 const bakerNotify = require('../utils/baker-notify.cjs');
+const push = require('../utils/push.cjs');
 const subscriptions = require('../utils/subscriptions.cjs');
 const loafCapacity = require('../utils/loaf-capacity.cjs');
 const notificationPrefs = require('../utils/notification-prefs.cjs');
@@ -278,9 +279,12 @@ router.post('/', async (req, res) => {
       throw error;
     }
 
-    // Tell the baker (text/email per her settings); never blocks the order.
+    // Tell the baker (text/email/push per her settings); never blocks the order.
+    // No push for orders she typed in herself.
     bakerNotify.notifyBaker(supabase, req.tenantId, 'newOrder', {
       subject: `New order #${orderData.id} from ${orderData.customerName || 'a customer'}`,
+      url: '/manage-orders',
+      skipPush: fromBaker,
       text: bakerNotify.newOrderText({
         orderId: orderData.id,
         customerName: orderData.customerName,
@@ -1610,6 +1614,51 @@ router.post('/baker-notifications/test', requireBaker(supabase), async (req, res
   } catch (error) {
     res.status(500).json({ error: 'Failed to send test alert' });
   }
+});
+
+// Phone push notifications: the baker's devices (see server/utils/push.cjs).
+router.get('/baker-notifications/push/public-key', requireBaker(supabase), (req, res) => {
+  const key = push.publicKey();
+  if (!key) return res.status(503).json({ error: 'Phone notifications aren\'t set up on the server yet.' });
+  res.json({ publicKey: key });
+});
+
+router.post('/baker-notifications/push/subscribe', requireBaker(supabase), async (req, res) => {
+  const subscription = push.parseSubscription(req.body);
+  if (!subscription) return res.status(400).json({ error: 'That push subscription is incomplete.' });
+  try {
+    await push.saveSubscription(supabase, {
+      tenantId: req.tenantId,
+      userId: req.customerId,
+      userAgent: req.headers['user-agent'],
+      subscription
+    });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('[Push] subscribe failed:', error.message);
+    res.status(500).json({ error: 'Failed to save this device' });
+  }
+});
+
+router.delete('/baker-notifications/push/subscribe', requireBaker(supabase), async (req, res) => {
+  const endpoint = req.body && typeof req.body.endpoint === 'string' ? req.body.endpoint : '';
+  if (!endpoint) return res.status(400).json({ error: 'endpoint is required' });
+  try {
+    await push.removeSubscription(supabase, req.tenantId, endpoint);
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to remove this device' });
+  }
+});
+
+router.post('/baker-notifications/push/test', requireBaker(supabase), async (req, res) => {
+  const result = await push.sendPush(supabase, req.tenantId, {
+    title: '🍞 Test from The Daily Dough',
+    body: 'Phone notifications are on. New orders will show up here.',
+    url: '/manage-orders',
+    tag: 'push-test'
+  });
+  res.json(result);
 });
 
 // GET: Subscriptions for a user

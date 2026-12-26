@@ -1,6 +1,6 @@
 /**
- * Alerts for the baker herself (new order, orders due, low stock), by text
- * and/or email according to the per-event switches saved on the tenant
+ * Alerts for the baker herself (new order, orders due, low stock), by text,
+ * email and/or phone push notification according to the per-event switches saved on the tenant
  * (`bakery_tenants.notification_settings`). One place decides "does this
  * event go out, and where", so every trigger (order routes, Stripe webhook,
  * daily scheduler) behaves the same.
@@ -8,14 +8,16 @@
 const twilio = require('twilio');
 const { sendEmail } = require('./email.cjs');
 const { normalizePhone } = require('./phone.cjs');
+const push = require('./push.cjs');
 
 const EVENTS = ['newOrder', 'ordersDue', 'lowStock'];
 
 const DEFAULT_EVENTS = {
-  newOrder: { sms: true, email: true },
-  ordersDue: { sms: true, email: true },
-  lowStock: { sms: false, email: true }
+  newOrder: { sms: true, email: true, push: true },
+  ordersDue: { sms: true, email: true, push: false },
+  lowStock: { sms: false, email: true, push: false }
 };
+const CHANNELS = ['sms', 'email', 'push'];
 
 const accountSid = process.env.TWILIO_ACCOUNT_SID;
 const authToken = process.env.TWILIO_AUTH_TOKEN;
@@ -60,10 +62,11 @@ async function saveSettings(supabase, tenantId, patch) {
     for (const event of EVENTS) {
       const value = patch.events[event];
       if (!value) continue;
-      next.events[event] = {
-        sms: value.sms !== undefined ? Boolean(value.sms) : next.events[event].sms,
-        email: value.email !== undefined ? Boolean(value.email) : next.events[event].email
-      };
+      const merged = { ...next.events[event] };
+      for (const channel of CHANNELS) {
+        if (value[channel] !== undefined) merged[channel] = Boolean(value[channel]);
+      }
+      next.events[event] = merged;
     }
   }
   const { error } = await supabase
@@ -77,10 +80,11 @@ async function saveSettings(supabase, tenantId, patch) {
 /**
  * Sends one alert. Never throws: a failed text or email is logged, not
  * bubbled into the order flow that triggered it.
- * @returns {{ sms: boolean, email: boolean, skipped?: string }}
+ * `skipPush` is for orders the baker typed in herself.
+ * @returns {{ sms: boolean, email: boolean, push: number, skipped?: string }}
  */
-async function notifyBaker(supabase, tenantId, event, { subject, text, html, dryRun = false }) {
-  const result = { sms: false, email: false };
+async function notifyBaker(supabase, tenantId, event, { subject, text, html, url, dryRun = false, skipPush = false }) {
+  const result = { sms: false, email: false, push: 0 };
   if (!EVENTS.includes(event)) return { ...result, skipped: `unknown event ${event}` };
   let settings;
   try {
@@ -90,7 +94,9 @@ async function notifyBaker(supabase, tenantId, event, { subject, text, html, dry
     return { ...result, skipped: 'no settings' };
   }
   const want = settings.events[event];
-  if (dryRun) return { sms: Boolean(want.sms && settings.phone), email: Boolean(want.email && settings.email), dryRun: true };
+  if (dryRun) {
+    return { sms: Boolean(want.sms && settings.phone), email: Boolean(want.email && settings.email), push: want.push ? 1 : 0, dryRun: true };
+  }
 
   const phone = want.sms ? normalizePhone(settings.phone) : null;
   if (want.sms && phone) {
@@ -114,6 +120,16 @@ async function notifyBaker(supabase, tenantId, event, { subject, text, html, dry
       html: html || `<pre style="font-family:sans-serif;white-space:pre-wrap;">${escapeHtml(text)}</pre>`
     });
     result.email = Boolean(sent && sent.success);
+  }
+  if (want.push && !skipPush) {
+    const [title, ...rest] = String(text || subject || '').split('\n');
+    const sent = await push.sendPush(supabase, tenantId, {
+      title: title || subject,
+      body: rest.join('\n').trim(),
+      url: url || '/dashboard',
+      tag: `${event}-${Date.now()}`
+    });
+    result.push = sent.sent;
   }
   return result;
 }

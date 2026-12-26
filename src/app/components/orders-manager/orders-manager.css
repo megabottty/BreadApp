@@ -651,3 +651,18 @@ textarea { width: 100%; border-radius: 8px; border: 1px solid #DDE3D5; padding: 
   border: 1px solid #DDE3D5;
   color: #5F6F52;
 }
+
+/* Manual order product picker */
+.manual-picker { margin-bottom: 0.75rem; }
+.manual-picker-controls { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+.manual-search { flex: 1; min-width: 0; padding: 0.55rem 0.75rem; border: 1px solid #DDE3D5; border-radius: 6px; font-size: 1rem; }
+.qty-stepper { display: flex; align-items: center; gap: 0.25rem; }
+.btn-step { width: 2.25rem; height: 2.25rem; border-radius: 6px; border: 1px solid #DDE3D5; background: white; font-size: 1.1rem; cursor: pointer; }
+.qty-value { min-width: 1.75rem; text-align: center; font-weight: 700; }
+.manual-options { list-style: none; margin: 0; padding: 0; max-height: 14rem; overflow-y: auto; border: 1px solid #DDE3D5; border-radius: 6px; background: white; }
+.manual-option { min-height: 0; margin: 0; border-radius: 0; display: flex; justify-content: space-between; gap: 0.75rem; width: 100%; padding: 0.55rem 0.75rem; border: none; border-bottom: 1px solid #F1F0EA; background: none; text-align: left; font-size: 0.9rem; cursor: pointer; }
+.manual-option:hover, .manual-option:focus-visible { background: #F8F7F2; }
+.option-hidden { color: #8A8A80; font-size: 0.8rem; margin-left: 0.25rem; }
+.option-price { white-space: nowrap; color: #5B6B4E; font-weight: 600; }
+.manual-empty { padding: 0.75rem; color: #8A8A80; font-size: 0.85rem; }
+.manual-total { text-align: right; margin: 0.5rem 0 0; }

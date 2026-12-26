@@ -31,12 +31,15 @@ The core logic resides in `src/app/logic/bakers-math.ts`.
   - **Unit conversion**: `src/app/logic/units.ts` converts an entered amount (g, kg, oz, lb, cup, tbsp, tsp, or "each") to canonical grams via `toGrams()`. Volume/count units need a density (`gramsPerCup`/`gramsPerItem`) — the pantry's own value wins, else a generic table by ingredient name, always flagged `assumed: true` in the UI (with a one-time prompt to correct it, which then saves to the pantry). **`bakers-math.ts` never imports this module** — `Ingredient.weight` is always the canonical gram value; conversion happens once, at the point she types an amount, not inside the math itself.
 - **Cost visibility**: `calculateBakersMath()` also returns a `costBreakdown` (`unpricedIngredientNames`, `costCoverageRatio`, dismissible `warnings` for an implausible per-gram cost or a likely 100g/1000g package-size typo) and a per-ingredient `cost`/`costPerGram`/`costBasis` (`PACK` | `LEGACY` | `FREE` | `MISSING`) — an unpriced ingredient is called out rather than silently counted as $0. `src/app/logic/pack-options.ts`'s `calculatePackEconomics()` extends this per pack option (cost/margin per pack, not just the whole batch).
 - **Customer Nutrition Display**: Nutrition is computed per gram of batch weight (`nutritionPerGram`). When a recipe has `item_weight_grams` (finished weight of one loaf/bagel/cookie), the storefront shows whole-item figures and lets the customer enter how many grams they'll eat.
+- **Manual orders** (Orders → ➕ Manual Order): `src/app/logic/manual-order-options.ts` expands every product (hidden ones too, flagged) into one row per pack, A→Z, with type-to-filter search. Items are saved in the same shape as online orders (`packSize`, `packCount`, `unitPrice`, `lineTotal`, name like "Cinnamon Roll (4 Pack)"), and `findRecipeForItemName()` in `bakers-math.ts` maps those pack/add-on names back to their recipe for prep totals.
 - **Pack Options**: Products can carry `pack_options` (`[{id,label,size,price}]`, price is for the whole pack) edited in the recipe calculator. `src/app/logic/pack-options.ts` resolves them, falling back to standard pricing (cookies 1/$3, 6/$10, 12/$20; bagels 4/$12, 8/$20, blueberry +$2) when none are saved.
 
 ### 4. Communication & Notifications
 Powered by **Twilio** with a built-in mock fallback for development.
 
 - **SMS Workflow**: The `NotificationService` handles automated customer updates for order milestones (`Order Confirmation`, `Ready for Pickup`, `Out for Delivery`) and `Baker Alerts` for new orders.
+- **Baker alerts** (`server/utils/baker-notify.cjs`): every baker event (`newOrder`, `ordersDue`, `lowStock`) goes out by text, email and/or **phone push**, per the switches in Business Settings (`bakery_tenants.notification_settings.events.<event>.{sms,email,push}`). Push is on by default for new orders only, and is skipped for orders the baker typed in herself (`skipPush`).
+- **Phone push** (`server/utils/push.cjs`, Web Push/VAPID): each device that taps "Turn on" in Business Settings → alerts is saved in `bakery_push_subscriptions`; dead endpoints (404/410) are deleted on send. Routes under `/api/orders/baker-notifications/push/` (`public-key`, `subscribe` POST/DELETE, `test`). Needs `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`; without them push is silently off. Client: `PushNotificationService` registers `public/sw.js`, which only shows notifications (no fetch handler, no caching). iPhone needs the site added to the Home Screen first (iOS 16.4+).
 - **Fail-safe Mocking**: If Twilio credentials are missing in the environment, the backend gracefully logs messages to the console instead of failing.
 - **Customer SMS Shortcuts**: Bakers can manually trigger SMS notifications from the dashboard using the `NotificationService`.
 - **Contact Form Emailing**: The 'Contact Us' form uses **Nodemailer** to route customer messages to the baker's registered email address. If no specific baker email is found, it defaults to the platform admin.
@@ -45,7 +48,7 @@ Powered by **Twilio** with a built-in mock fallback for development.
 The app is designed with a **mobile-first** approach:
 
 - **Manifest**: `src/manifest.webmanifest` defines the app icons and splash screen.
-- **Service Workers**: Handles caching for offline availability.
+- **Service Worker**: `public/sw.js` is used only for the baker's phone notifications and caches nothing. `PwaService` unregisters any old worker that isn't holding a push subscription.
 - **Responsive Layouts**: 
   - **Baker Dashboard**: Uses a sticky horizontal navigation on mobile to maximize workspace.
   - **Grid Systems**: Automatically transition from multi-column to single-column layouts on small screens.

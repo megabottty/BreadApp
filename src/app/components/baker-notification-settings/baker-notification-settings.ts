@@ -7,6 +7,7 @@ import {
   DEFAULT_BAKER_NOTIFICATION_SETTINGS
 } from '../../services/baker-notification-settings.service';
 import { TenantService } from '../../services/tenant.service';
+import { PushNotificationService } from '../../services/push-notification.service';
 import { ToastService } from '../../services/toast.service';
 
 interface AlertRow {
@@ -28,6 +29,10 @@ export class BakerNotificationSettingsComponent implements OnInit {
   private readonly settingsService = inject(BakerNotificationSettingsService);
   private readonly tenantService = inject(TenantService);
   private readonly toastService = inject(ToastService);
+  private readonly pushService = inject(PushNotificationService);
+
+  readonly pushState = this.pushService.state;
+  readonly pushBusy = this.pushService.isBusy;
 
   readonly draft = signal<BakerNotificationSettings>(structuredClone(DEFAULT_BAKER_NOTIFICATION_SETTINGS));
   readonly isSaving = signal<boolean>(false);
@@ -47,6 +52,7 @@ export class BakerNotificationSettingsComponent implements OnInit {
   readonly emailMissing = computed<boolean>(() => this.wantsAnyEmail() && !(this.draft().email || '').trim());
 
   ngOnInit(): void {
+    void this.pushService.refresh();
     this.settingsService.load().subscribe({
       next: settings => this.draft.set(this.withFallbacks(settings)),
       error: () => {
@@ -64,7 +70,7 @@ export class BakerNotificationSettingsComponent implements OnInit {
     this.draft.update(d => ({ ...d, email: value }));
   }
 
-  toggle(event: BakerAlertEvent, channel: 'sms' | 'email', checked: boolean): void {
+  toggle(event: BakerAlertEvent, channel: 'sms' | 'email' | 'push', checked: boolean): void {
     this.draft.update(d => ({
       ...d,
       events: { ...d.events, [event]: { ...d.events[event], [channel]: checked } }
@@ -104,7 +110,7 @@ export class BakerNotificationSettingsComponent implements OnInit {
     this.settingsService.sendTest().subscribe({
       next: result => {
         this.isTesting.set(false);
-        const channels = [result.sms ? 'text' : null, result.email ? 'email' : null].filter(Boolean);
+        const channels = [result.sms ? 'text' : null, result.email ? 'email' : null, result.push ? 'phone notification' : null].filter(Boolean);
         this.toastService.success(channels.length ? `Test alert sent by ${channels.join(' and ')}.` : 'Nothing sent: check your number, email, and the New orders switches, then save.');
       },
       error: () => {
@@ -112,6 +118,36 @@ export class BakerNotificationSettingsComponent implements OnInit {
         this.toastService.error('Couldn\'t send a test alert.');
       }
     });
+  }
+
+  async enablePush(): Promise<void> {
+    try {
+      const state = await this.pushService.enable();
+      if (state === 'on') this.toastService.success('Phone notifications are on for this device.');
+      else if (state === 'blocked') this.toastService.error('Notifications are blocked for this site. Allow them in your phone or browser settings, then try again.');
+    } catch (err) {
+      const message = (err as { error?: { error?: string } })?.error?.error;
+      this.toastService.error(message || 'Couldn\'t turn on phone notifications. Please try again.');
+    }
+  }
+
+  async disablePush(): Promise<void> {
+    try {
+      await this.pushService.disable();
+      this.toastService.success('Phone notifications are off for this device.');
+    } catch {
+      this.toastService.error('Couldn\'t turn off phone notifications.');
+    }
+  }
+
+  async sendPushTest(): Promise<void> {
+    try {
+      const result = await this.pushService.sendTest();
+      if (result.sent > 0) this.toastService.success(`Test notification sent to ${result.sent} device${result.sent === 1 ? '' : 's'}.`);
+      else this.toastService.error(result.skipped === 'push not configured' ? 'Phone notifications aren\'t set up on the server yet.' : 'No devices to notify. Turn phone notifications on first.');
+    } catch {
+      this.toastService.error('Couldn\'t send a test notification.');
+    }
   }
 
   /** Empty phone/email default to the bakery's public contact details. */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateBakersMath, Recipe, scaleRecipe } from './bakers-math';
+import { calculateBakersMath, findRecipeForItemName, Recipe, scaleRecipe } from './bakers-math';
 
 describe('Bakers Math Logic', () => {
   const sampleRecipe: Recipe = {
@@ -377,5 +377,21 @@ describe('Bakers Math Logic', () => {
       expect(flourIng?.unit).toBe('cup'); // unit itself never changes
       expect(saltIng?.amount).toBeUndefined(); // legacy ingredient with no amount stays that way
     });
+  });
+});
+
+describe('findRecipeForItemName', () => {
+  const recipes = [
+    { name: 'Cinnamon Roll', category: 'OTHER', price: 7, ingredients: [] },
+    { name: 'Cinnamon Roll Deluxe', category: 'OTHER', price: 9, ingredients: [] },
+    { name: 'Sourdough', category: 'BREAD', price: 14, ingredients: [] }
+  ] as Recipe[];
+
+  it('matches exact names, then pack and add-on item names', () => {
+    expect(findRecipeForItemName('Sourdough', recipes)?.name).toBe('Sourdough');
+    expect(findRecipeForItemName('Cinnamon Roll (4 Pack)', recipes)?.name).toBe('Cinnamon Roll');
+    expect(findRecipeForItemName('Cinnamon Roll Deluxe (2 Pack)', recipes)?.name).toBe('Cinnamon Roll Deluxe');
+    expect(findRecipeForItemName('Sourdough + Sliced', recipes)?.name).toBe('Sourdough');
+    expect(findRecipeForItemName('Rye', recipes)).toBeUndefined();
   });
 });
