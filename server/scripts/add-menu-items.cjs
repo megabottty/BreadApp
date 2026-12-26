@@ -279,6 +279,30 @@ const PRODUCTS = [
     photo: '~/Desktop/signal-2026-12-13-15-02-57-453_002.jpg'
   },
   {
+    // The Sourdough Hoe's "Pumpernickel Artisan Loaf... My Way", scaled from
+    // 485g to 400g flour (x0.825) so it matches the other loaves (2026-12-26).
+    name: 'Pumpernickel Sourdough Loaf',
+    category: 'BREAD',
+    flavorProfile: 'SAVORY',
+    description: 'Dark, hearty sourdough pumpernickel made with my starter, molasses and cocoa for that deep color and gentle sweetness, and caraway seeds for the classic deli-rye flavor. Chewy crust, soft tangy crumb. Perfect for Reubens, toast with butter, or alongside a bowl of soup.',
+    batchYield: 1,
+    batch: [
+      ['Bread Flour', 400, 'FLOUR'],
+      ['Water', 256, 'WATER'],
+      ['Starter', 82, 'LEVAIN'],
+      ['Salt', 8, 'SALT'],
+      ['Molasses', 25],
+      ['Cocoa Powder', 8],
+      ['Caraway Seed', 4]
+    ],
+    itemWeightGrams: 710, // ~783g dough, same as the plain loaf (710g baked)
+    servingSizeGrams: 50, // same as the loaves
+    prepMinutes: 0, // same as the loaves
+    bakeMinutes: 45, // 450F in a preheated Dutch oven, like the other loaves
+    price: 16, // sold whole only
+    photo: null // the user will send one
+  },
+  {
     // Must match STARTER_PRODUCT_NAME in src/app/logic/starter-product.ts.
     name: "Bernie's Sourdough Starter",
     category: 'BREAD',
