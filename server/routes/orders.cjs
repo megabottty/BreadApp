@@ -12,6 +12,8 @@ const reviewLink = require('../utils/review-link.cjs');
 const { normalizePhone } = require('../utils/phone.cjs');
 const bakerNotify = require('../utils/baker-notify.cjs');
 const push = require('../utils/push.cjs');
+const inventoryLog = require('../utils/inventory-log.cjs');
+const receiptScan = require('../utils/receipt-scan.cjs');
 const subscriptions = require('../utils/subscriptions.cjs');
 const loafCapacity = require('../utils/loaf-capacity.cjs');
 const notificationPrefs = require('../utils/notification-prefs.cjs');
@@ -277,6 +279,12 @@ router.post('/', async (req, res) => {
     if (error) {
       console.error('[Supabase Error] Order Insert Failed:', error.message, error.details);
       throw error;
+    }
+
+    // Walk-in/POS sales are saved already completed: take their ingredients out of stock now.
+    if (fromBaker && orderData.status === 'COMPLETED' && data && data[0]) {
+      inventoryLog.recordOrderUsage(supabase, req.tenantId, data[0])
+        .catch(err => console.warn('[Inventory] usage failed:', err.message));
     }
 
     // Tell the baker (text/email/push per her settings); never blocks the order.
@@ -805,40 +813,119 @@ router.get('/inventory', requireBaker(supabase), async (req, res) => {
   }
 });
 
-// POST: Update inventory stock
+// POST: Set one ingredient's stock to an exact amount (logged as a recount).
 router.post('/inventory', requireBaker(supabase), async (req, res) => {
-  if (!supabase) {
-    console.error('[Inventory Error] Database connection not configured');
-    return res.status(500).json({ error: 'Database connection not configured' });
-  }
-  if (!req.tenantId) {
-    console.warn('[Inventory Warning] Tenant not identified for inventory update');
-    return res.status(400).json({ error: 'Tenant not identified' });
-  }
-  const { ingredient_name, current_stock, min_stock_threshold } = req.body;
+  if (!supabase) return res.status(500).json({ error: 'Database connection not configured' });
+  if (!req.tenantId) return res.status(400).json({ error: 'Tenant not identified' });
+  const { ingredient_name, current_stock, min_stock_threshold } = req.body || {};
+  const name = String(ingredient_name || '').trim();
+  const stock = Number(current_stock);
+  if (!name || !Number.isFinite(stock) || stock < 0) return res.status(400).json({ error: 'Ingredient name and a stock amount are required' });
   try {
-    console.log('[Inventory Debug] Upserting for tenant:', req.tenantId, 'ingredient:', ingredient_name);
-    const { data, error } = await supabase
-      .from('bakery_inventory')
-      .upsert({
-        tenant_id: req.tenantId,
-        ingredient_name,
-        current_stock,
-        min_stock_threshold,
-        last_updated: new Date().toISOString()
-      }, { onConflict: 'tenant_id, ingredient_name' })
-      .select()
-      .single();
-
-    if (error) {
-      console.error('[Inventory Supabase Error] Upsert failed:', error.message, 'Details:', error.details);
-      throw error;
-    }
-    console.log('[Inventory Debug] Upsert successful:', data.id);
-    res.json(data);
+    const threshold = Number(min_stock_threshold);
+    const [row] = await inventoryLog.applyStockChanges(supabase, req.tenantId, [{
+      ingredientName: name,
+      set: stock,
+      ...(Number.isFinite(threshold) ? { minThreshold: threshold } : {})
+    }], { kind: 'count' });
+    res.json(row);
   } catch (error) {
-    console.error('[Inventory Server Error] Failed to update inventory:', error);
+    console.error('[Inventory] update failed:', error.message);
     res.status(500).json({ error: 'Failed to update inventory', details: error.message });
+  }
+});
+
+// POST: Add what was bought ({ items: [{ ingredient_name, grams, cost? }], note? }).
+// kind 'receipt' also updates each pantry item's package price and can log one
+// INGREDIENTS expense for the receipt total ({ expense: { amount, date, description } }).
+router.post('/inventory/restock', requireBaker(supabase), async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Database connection not configured' });
+  const body = req.body || {};
+  const kind = body.kind === 'receipt' ? 'receipt' : 'restock';
+  try {
+    const items = inventoryLog.cleanChanges(body.items, kind);
+    const note = body.note ? String(body.note).slice(0, 200) : null;
+    const rows = await inventoryLog.applyStockChanges(supabase, req.tenantId, items.map(item => ({
+      ingredientName: item.ingredientName,
+      delta: item.grams,
+      unitCost: item.cost !== null ? item.cost / item.grams : null
+    })), { kind, note });
+
+    // Keep pantry prices current: the package price and size from what was just bought.
+    const priced = (Array.isArray(body.items) ? body.items : []).filter(i => i && i.updatePantryPrice && Number(i.cost) > 0 && Number(i.grams) > 0);
+    for (const item of priced) {
+      try {
+        await pantry.savePantryItem(supabase, req.tenantId, {
+          name: String(item.ingredient_name).trim(),
+          bulkPrice: Number(item.cost),
+          bulkWeight: Number(item.grams),
+          ...(Number(item.packAmount) > 0 && item.packUnit ? { packSize: Number(item.packAmount), packUnit: item.packUnit } : {})
+        });
+      } catch (err) {
+        console.warn('[Inventory] pantry price update failed for', item.ingredient_name, err.message);
+      }
+    }
+
+    let expense = null;
+    const exp = body.expense;
+    if (exp && Number(exp.amount) > 0) {
+      const { data, error } = await supabase.from('bakery_expenses').insert({
+        tenant_id: req.tenantId,
+        amount: Math.round(Number(exp.amount) * 100) / 100,
+        category: 'INGREDIENTS',
+        date: /^\d{4}-\d{2}-\d{2}$/.test(exp.date || '') ? exp.date : new Date().toISOString().slice(0, 10),
+        description: String(exp.description || 'Grocery receipt').slice(0, 200),
+        is_deductible: true,
+        created_at: new Date().toISOString()
+      }).select().single();
+      if (error) console.warn('[Inventory] receipt expense failed:', error.message);
+      else expense = data;
+    }
+    res.json({ items: rows, expense });
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'Failed to restock' });
+  }
+});
+
+// POST: Recount several ingredients at once ({ items: [{ ingredient_name, grams }] }).
+router.post('/inventory/count', requireBaker(supabase), async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Database connection not configured' });
+  try {
+    const items = inventoryLog.cleanChanges((req.body || {}).items, 'count');
+    const rows = await inventoryLog.applyStockChanges(supabase, req.tenantId,
+      items.map(item => ({ ingredientName: item.ingredientName, set: item.grams })), { kind: 'count' });
+    res.json({ items: rows });
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'Failed to save the count' });
+  }
+});
+
+// GET: Weekly usage/restock per ingredient plus "runs out in ~X days".
+router.get('/inventory/trends', requireBaker(supabase), async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Database connection not configured' });
+  const days = Math.min(365, Math.max(14, Number(req.query.days) || 90));
+  try {
+    res.json(await inventoryLog.loadTrends(supabase, req.tenantId, days));
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to load inventory trends' });
+  }
+});
+
+// GET: Whether receipt scanning is switched on (needs ANTHROPIC_API_KEY).
+router.get('/inventory/receipt/status', requireBaker(supabase), (req, res) => {
+  res.json({ enabled: receiptScan.isEnabled() });
+});
+
+// POST: Read a receipt photo ({ image: 'data:image/jpeg;base64,...' }). Saves nothing.
+router.post('/inventory/receipt', requireBaker(supabase), async (req, res) => {
+  if (!receiptScan.isEnabled()) return res.status(503).json({ error: 'Receipt scanning isn\'t set up on the server yet.' });
+  try {
+    const items = await pantry.listPantryItems(supabase, req.tenantId);
+    const names = [...new Set((items || []).filter(i => !i.isArchived).map(i => i.name))].sort((a, b) => a.localeCompare(b));
+    res.json(await receiptScan.scanReceipt((req.body || {}).image, names));
+  } catch (error) {
+    console.warn('[Receipt] scan failed:', error.message);
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'Couldn\'t read that receipt. Please try again.' });
   }
 });
 
@@ -1826,6 +1913,14 @@ router.patch('/:orderId/status', requireBaker(supabase), async (req, res) => {
     // Picked up: ask how it was (once, and not for items they've reviewed).
     if (status === 'COMPLETED' && before && before.status !== 'COMPLETED' && data && data[0]) {
       sendReviewRequest(data[0]).catch(err => console.warn('[Reviews] review request failed:', err.message));
+    }
+    // Completed orders take their ingredients out of stock; reopening puts them back.
+    if (status === 'COMPLETED' && data && data[0]) {
+      inventoryLog.recordOrderUsage(supabase, req.bakerTenantId, data[0])
+        .catch(err => console.warn('[Inventory] usage failed:', err.message));
+    } else if (before && before.status === 'COMPLETED' && status !== 'COMPLETED') {
+      inventoryLog.reverseOrderUsage(supabase, req.bakerTenantId, req.params.orderId)
+        .catch(err => console.warn('[Inventory] usage reversal failed:', err.message));
     }
     res.json(data[0]);
   } catch (error) {

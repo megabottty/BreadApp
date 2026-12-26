@@ -11,6 +11,7 @@ import { ClosedDaysSettingsComponent } from '../closed-days-settings/closed-days
 import { TenantService } from '../../services/tenant.service';
 import { ModalService } from '../../services/modal.service';
 import { InventoryService } from '../../services/inventory.service';
+import { InventoryToolsComponent } from '../inventory-tools/inventory-tools';
 import { RecipeService } from '../../services/recipe.service';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -21,6 +22,7 @@ import { CalculatedRecipe, Order, aggregateOrders, calculateMasterDough } from '
   standalone: true,
   imports: [
     BakerNotificationSettingsComponent,
+    InventoryToolsComponent,
     ClosedDaysSettingsComponent,
     CommonModule,
     FormsModule,

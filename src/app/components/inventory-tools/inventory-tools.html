@@ -1,0 +1,201 @@
+<datalist id="inventory-ingredient-names">
+  @for (name of ingredientNames(); track name) {
+    <option [value]="name"></option>
+  }
+</datalist>
+
+<div class="tool-bar" role="toolbar" aria-label="Inventory tools">
+  <button type="button" class="btn-primary" (click)="open('restock')">🛒 Restock</button>
+  <button type="button" class="btn-outline" (click)="open('recount')">📋 Recount</button>
+  @if (receiptEnabled()) {
+    <label class="btn-outline file-button" [class.busy]="isScanning()">
+      📷 Scan receipt
+      <input type="file" accept="image/*" capture="environment" (change)="onReceiptFile($event)" [disabled]="isScanning()">
+    </label>
+  }
+</div>
+
+@if (mode() === 'restock') {
+  <section class="card tool-panel" aria-labelledby="restock-title">
+    <header class="panel-head">
+      <h3 id="restock-title">🛒 Restock</h3>
+      <button type="button" class="btn-close" (click)="close()" aria-label="Close restock">×</button>
+    </header>
+    <p class="panel-hint">What did you buy? Amounts are added to what you already have.</p>
+    <div class="restock-rows">
+      @for (line of restockLines(); track line.id) {
+        <div class="restock-row">
+          <input class="name-input" list="inventory-ingredient-names" placeholder="Ingredient" aria-label="Ingredient"
+                 [ngModel]="line.name" (ngModelChange)="updateRestock(line.id, { name: $event })">
+          <input class="amount-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Amount" aria-label="Amount bought"
+                 [ngModel]="line.amount" (ngModelChange)="updateRestock(line.id, { amount: $event })">
+          <select class="unit-select" aria-label="Unit" [ngModel]="line.unit" (ngModelChange)="updateRestock(line.id, { unit: $event })">
+            @for (u of units; track u.unit) { <option [value]="u.unit">{{ u.abbreviation }}</option> }
+          </select>
+          <input class="cost-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="$ (optional)" aria-label="Cost in dollars"
+                 [ngModel]="line.cost" (ngModelChange)="updateRestock(line.id, { cost: $event })">
+          <button type="button" class="btn-remove" (click)="removeRestock(line.id)" [attr.aria-label]="'Remove ' + (line.name || 'row')">×</button>
+          @if (restockHint(line); as hint) { <small class="row-hint">{{ hint }} · now {{ formatGrams(stockOf(line.name)) }} on hand</small> }
+        </div>
+      }
+    </div>
+    <div class="panel-actions">
+      <button type="button" class="btn-outline" (click)="addRestockLine()">+ Add another</button>
+      <button type="button" class="btn-primary" [disabled]="isSaving()" (click)="saveRestock()">{{ isSaving() ? 'Saving…' : 'Add to stock' }}</button>
+    </div>
+  </section>
+}
+
+@if (mode() === 'recount') {
+  <section class="card tool-panel" aria-labelledby="recount-title">
+    <header class="panel-head">
+      <h3 id="recount-title">📋 Recount</h3>
+      <button type="button" class="btn-close" (click)="close()" aria-label="Close recount">×</button>
+    </header>
+    <p class="panel-hint">Type what's actually on the shelf. Leave a row blank to keep it as is.</p>
+    <div class="recount-controls">
+      <input type="search" placeholder="Filter ingredients…" aria-label="Filter ingredients"
+             [ngModel]="recountSearch()" (ngModelChange)="recountSearch.set($event)">
+      <label>Count in
+        <select [ngModel]="recountUnit()" (ngModelChange)="recountUnit.set($event)" aria-label="Count unit">
+          @for (u of units; track u.unit) { <option [value]="u.unit">{{ u.label }}</option> }
+        </select>
+      </label>
+    </div>
+    <div class="recount-list">
+      @for (name of recountNames(); track name) {
+        <label class="recount-row">
+          <span class="recount-name">{{ name }}</span>
+          <span class="recount-now">now {{ stockIn(name, recountUnit()) }}</span>
+          <input type="number" inputmode="decimal" min="0" step="any" [attr.aria-label]="'New count for ' + name"
+                 [ngModel]="recountValues()[name] ?? ''" (ngModelChange)="setRecount(name, $event === null ? '' : '' + $event)">
+        </label>
+      } @empty {
+        <p class="panel-hint">No ingredients match.</p>
+      }
+    </div>
+    <div class="panel-actions">
+      <span class="panel-hint">{{ recountChangedCount() }} changed</span>
+      <button type="button" class="btn-primary" [disabled]="isSaving() || recountChangedCount() === 0" (click)="saveRecount()">{{ isSaving() ? 'Saving…' : 'Save counts' }}</button>
+    </div>
+  </section>
+}
+
+@if (mode() === 'receipt') {
+  <section class="card tool-panel" aria-labelledby="receipt-title" aria-live="polite">
+    <header class="panel-head">
+      <h3 id="receipt-title">📷 Receipt</h3>
+      <button type="button" class="btn-close" (click)="close()" aria-label="Close receipt">×</button>
+    </header>
+    @if (isScanning()) {
+      <p class="panel-hint">Reading your receipt… this takes a few seconds.</p>
+    } @else if (receipt(); as scan) {
+      <p class="panel-hint">
+        {{ scan.store || 'Receipt' }}@if (scan.date) { · {{ scan.date | date:'mediumDate' }} }@if (scan.total !== null) { · total {{ scan.total | number:'1.2-2' }} }.
+        Check each line, then add the ticked ones. Nothing is saved until you do.
+      </p>
+      <div class="receipt-rows">
+        @for (line of receiptLines(); track line.id) {
+          <div class="receipt-row" [class.skipped]="!line.include">
+            <label class="receipt-include">
+              <input type="checkbox" [checked]="line.include" (change)="updateReceipt(line.id, { include: $any($event.target).checked })" [attr.aria-label]="'Add ' + line.text">
+              <span class="receipt-text">{{ line.text }}</span>
+            </label>
+            <input class="name-input" list="inventory-ingredient-names" placeholder="Which ingredient?" aria-label="Ingredient"
+                   [ngModel]="line.name" (ngModelChange)="updateReceipt(line.id, { name: $event })">
+            <input class="amount-input" type="number" inputmode="decimal" min="0" step="any" aria-label="Amount bought"
+                   [ngModel]="line.quantity" (ngModelChange)="updateReceipt(line.id, { quantity: $event })">
+            <select class="unit-select" aria-label="Unit" [ngModel]="line.unit" (ngModelChange)="updateReceipt(line.id, { unit: $event })">
+              @for (u of units; track u.unit) { <option [value]="u.unit">{{ u.abbreviation }}</option> }
+            </select>
+            <input class="cost-input" type="number" inputmode="decimal" min="0" step="0.01" aria-label="Price in dollars"
+                   [ngModel]="line.price" (ngModelChange)="updateReceipt(line.id, { price: $event })">
+            @if (line.include && receiptHint(line); as hint) { <small class="row-hint">{{ hint }}</small> }
+          </div>
+        }
+      </div>
+      <div class="receipt-options">
+        <label><input type="checkbox" [checked]="updatePantryPrices()" (change)="updatePantryPrices.set($any($event.target).checked)"> Update pantry prices from this receipt</label>
+        @if (scan.total) {
+          <label><input type="checkbox" [checked]="logExpense()" (change)="logExpense.set($any($event.target).checked)"> Log {{ scan.total | number:'1.2-2' }} as an Ingredients expense</label>
+        }
+      </div>
+      <div class="panel-actions">
+        <span class="panel-hint">{{ receiptKeptCount() }} of {{ receiptLines().length }} lines ticked</span>
+        <button type="button" class="btn-primary" [disabled]="isSaving()" (click)="saveReceipt()">{{ isSaving() ? 'Saving…' : 'Add to stock' }}</button>
+      </div>
+    }
+  </section>
+}
+
+<section class="card trends-panel" aria-labelledby="trends-title">
+  <header class="panel-head">
+    <h3 id="trends-title">📈 Usage trends</h3>
+  </header>
+  @if (trendsFailed()) {
+    <p class="panel-hint">Couldn't load trends. <button type="button" class="link-button" (click)="loadTrends()">Try again</button></p>
+  } @else if (!trends()) {
+    <p class="panel-hint">Loading…</p>
+  } @else if (trendOptions().length === 0) {
+    <p class="panel-hint">Trends fill in as you restock and complete orders. Each completed order now takes its ingredients out of stock automatically.</p>
+  } @else {
+    @if (runningOut().length) {
+      <h4 class="sub-head">Runs out soonest</h4>
+      <ul class="run-out-list">
+        @for (item of runningOut(); track item.ingredientName) {
+          <li [class.urgent]="(item.daysLeft ?? 99) < 7">
+            <button type="button" class="run-out-item" (click)="selectedTrend.set(item.ingredientName)" [attr.aria-pressed]="activeTrend()?.ingredientName === item.ingredientName">
+              <span class="run-out-name">{{ item.ingredientName }}</span>
+              <span class="run-out-days">
+                @if (item.daysLeft === 0) { out now } @else { ~{{ item.daysLeft }} day{{ item.daysLeft === 1 ? '' : 's' }} }
+              </span>
+              <span class="run-out-meta">{{ formatGrams(item.stock) }} left · {{ formatGrams(item.avgDailyUsage) }}/day</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (activeTrend(); as trend) {
+      <div class="chart-head">
+        <label>Weekly use of
+          <select [ngModel]="trend.ingredientName" (ngModelChange)="selectedTrend.set($event)" aria-label="Ingredient to chart">
+            @for (option of trendOptions(); track option.ingredientName) { <option [value]="option.ingredientName">{{ option.ingredientName }}</option> }
+          </select>
+        </label>
+        <button type="button" class="link-button" (click)="showTable.set(!showTable())">{{ showTable() ? 'Show chart' : 'Show table' }}</button>
+      </div>
+      @if (!showTable() && chart(); as c) {
+        <svg class="usage-chart" [attr.viewBox]="'0 0 ' + chartWidth + ' ' + chartHeight" role="img"
+             [attr.aria-label]="'Weekly use of ' + trend.ingredientName + ' over the last 90 days'">
+          @for (tick of c.ticks; track tick.y) {
+            <line class="grid" [attr.x1]="chartPadLeft" [attr.x2]="chartWidth" [attr.y1]="tick.y" [attr.y2]="tick.y"></line>
+            <text class="axis-label" [attr.x]="chartPadLeft - 6" [attr.y]="tick.y + 4" text-anchor="end">{{ tick.label }}</text>
+          }
+          @for (bar of c.bars; track bar.week; let i = $index, last = $last) {
+            <g class="bar-group">
+              <rect class="hit" [attr.x]="bar.x - 2" y="0" [attr.width]="chartBarWidth() + 4" [attr.height]="chartBaseline"><title>{{ bar.label }}</title></rect>
+              @if (bar.height > 0) {
+                <rect class="bar" [attr.x]="bar.x" [attr.y]="bar.y" [attr.width]="chartBarWidth()" [attr.height]="bar.height" rx="3"><title>{{ bar.label }}</title></rect>
+              }
+              @if (i === 0 || last || i % 4 === 0) {
+                <text class="axis-label" [attr.x]="bar.x + chartBarWidth() / 2" [attr.y]="chartHeight - 6" text-anchor="middle">{{ bar.week | date:'MMM d' }}</text>
+              }
+            </g>
+          }
+        </svg>
+      } @else {
+        <div class="table-responsive">
+          <table class="trend-table">
+            <thead><tr><th scope="col">Week of</th><th scope="col">Used</th><th scope="col">Added</th></tr></thead>
+            <tbody>
+              @for (w of trend.weekly; track w.week) {
+                <tr><td>{{ w.week | date:'MMM d' }}</td><td>{{ formatGrams(w.used) }}</td><td>{{ w.added ? formatGrams(w.added) : '—' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</section>

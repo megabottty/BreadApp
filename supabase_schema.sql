@@ -659,3 +659,25 @@ CREATE TABLE IF NOT EXISTS bakery_push_subscriptions (
 );
 CREATE INDEX IF NOT EXISTS idx_push_subscriptions_tenant ON bakery_push_subscriptions(tenant_id);
 ALTER TABLE bakery_push_subscriptions ENABLE ROW LEVEL SECURITY;
+
+-- Ingredient stock history: one row per change to bakery_inventory.current_stock
+-- (grams). kind: 'restock' | 'receipt' | 'count' | 'usage' (a completed order's
+-- ingredients; source_order_id links it, so it's recorded once and undone if
+-- the order is reopened). unit_cost is dollars per gram when known. Feeds the
+-- Inventory tab's usage trends and "runs out in ~X days". Server-only (RLS on,
+-- no policies). See server/utils/inventory-log.cjs.
+CREATE TABLE IF NOT EXISTS bakery_inventory_log (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID REFERENCES bakery_tenants(id) ON DELETE CASCADE,
+    ingredient_name TEXT NOT NULL,
+    change_grams DECIMAL(12, 2) NOT NULL,
+    stock_after DECIMAL(12, 2),
+    kind TEXT NOT NULL CHECK (kind IN ('restock', 'receipt', 'count', 'usage')),
+    note TEXT,
+    source_order_id TEXT,
+    unit_cost DECIMAL(12, 6),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_inventory_log_tenant_time ON bakery_inventory_log(tenant_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_inventory_log_order ON bakery_inventory_log(tenant_id, source_order_id) WHERE source_order_id IS NOT NULL;
+ALTER TABLE bakery_inventory_log ENABLE ROW LEVEL SECURITY;

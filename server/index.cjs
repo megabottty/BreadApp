@@ -153,6 +153,8 @@ const recipeJsonParser = bodyParser.json({ limit: '15mb' });
 app.use((req, res, next) => {
   if (req.path === '/api/payments/webhook') return next();
   if (req.method === 'POST' && req.path === '/api/orders/recipes') return recipeJsonParser(req, res, next);
+  // Receipt photos (downscaled JPEG, baker-only) for the inventory scanner.
+  if (req.method === 'POST' && req.path === '/api/orders/inventory/receipt') return recipeJsonParser(req, res, next);
   return jsonParser(req, res, next);
 });
 
