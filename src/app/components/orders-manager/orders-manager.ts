@@ -5,6 +5,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { FormsModule } from '@angular/forms';
 import { Order, OrderItem, CalculatedRecipe, aggregateOrders, calculateMasterDough, findRecipeForItemName } from '../../logic/bakers-math';
+import { DueInfo, bakeryToday, compareByDue, describeDue } from '../../logic/order-due';
 import { ManualOrderOption, buildManualOrderOptions, filterManualOrderOptions, toManualOrderItem } from '../../logic/manual-order-options';
 import { RecipeService } from '../../services/recipe.service';
 import { NotificationService } from '../../services/notification.service';
@@ -30,7 +31,8 @@ export class OrdersManagerComponent implements OnInit {
   private helpService = inject(HelpService);
   private recipeService = inject(RecipeService);
 
-  bakeDate = signal<string>(new Date().toISOString().split('T')[0]);
+  // Bakery-local day: toISOString() is UTC and jumped to tomorrow in the evening.
+  bakeDate = signal<string>(bakeryToday());
   allOrders = signal<Order[]>([]);
   savedRecipes = this.recipeService.savedRecipes;
   showNotifications = signal<boolean>(false);
@@ -203,8 +205,15 @@ export class OrdersManagerComponent implements OnInit {
 
   // All open orders across dates (not completed or cancelled)
   openOrders = computed(() => {
-    return this.allOrders().filter(o => o.status !== 'COMPLETED' && o.status !== 'CANCELLED');
+    return this.allOrders()
+      .filter(o => o.status !== 'COMPLETED' && o.status !== 'CANCELLED')
+      .sort(compareByDue);
   });
+
+  /** "Due Mon, Dec 28 · Tomorrow" for each order card. */
+  dueInfo(order: Order): DueInfo {
+    return describeDue(order);
+  }
 
   statusSummary = computed(() => {
     const orders = this.filteredOrders();

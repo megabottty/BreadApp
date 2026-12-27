@@ -69,6 +69,15 @@
                (keydown.space)="$event.preventDefault(); openOrderDetails(order)"
                [attr.aria-label]="'Order details for ' + order.customerName">
             <div class="order-main">
+              @if (dueInfo(order); as due) {
+                <div class="due-banner" [attr.data-tone]="due.tone">
+                  <span class="due-label">{{ order.type === 'PICKUP' ? 'Pickup' : 'Due' }}</span>
+                  <span class="due-date">{{ due.dateLabel }}</span>
+                  @if (due.relative) {
+                    <span class="due-relative">@if (due.tone === 'late') { ⚠️ }{{ due.relative }}</span>
+                  }
+                </div>
+              }
               <div class="customer-tag">
                 <span class="type">{{order.type}}</span>
                 <span class="source-badge" [attr.data-source]="order.orderSource">
@@ -244,6 +253,9 @@
             <h3>Customer</h3>
             <p><strong>Name:</strong> {{order.customerName}}</p>
             <p><strong>Phone:</strong> {{order.customerPhone}}</p>
+            @if (dueInfo(order); as due) {
+              <p><strong>{{ order.type === 'PICKUP' ? 'Pickup' : 'Due' }}:</strong> {{ due.dateLabel }}@if (due.relative) { ({{ due.relative }}) }</p>
+            }
             <p><strong>Status:</strong> {{order.status}}</p>
             <p><strong>Payment:</strong> {{ paymentLabel(order) }}</p>
             <button class="btn-small btn-outline" (click)="contactCustomer(order)">📲 Send SMS</button>
