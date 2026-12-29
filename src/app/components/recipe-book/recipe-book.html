@@ -1,0 +1,168 @@
+<div class="recipe-book" [class.has-selection]="selected()">
+  <!-- List -->
+  <section class="book-list" aria-label="All recipes">
+    <header class="book-header">
+      <h1>📖 Recipes</h1>
+      @if (!isLoading() && recipes().length > 0) {
+        <p class="progress">{{ withMethodCount() }} of {{ recipes().length }} have a method</p>
+      }
+      <div class="search-bar">
+        <span aria-hidden="true">🔍</span>
+        <input type="search" placeholder="Search recipes..." aria-label="Search recipes"
+               [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)">
+      </div>
+      <div class="chips">
+        @for (cat of categories(); track cat) {
+          <button type="button" [class.active]="categoryFilter() === cat" (click)="categoryFilter.set(cat)">{{ cat }}</button>
+        }
+      </div>
+    </header>
+
+    @if (isLoading()) {
+      <p class="muted pad">Loading recipes…</p>
+    } @else if (loadError(); as problem) {
+      <div class="pad">
+        <p class="error">{{ problem }}</p>
+        <button type="button" class="btn" (click)="load()">Try again</button>
+      </div>
+    } @else {
+      <ul class="recipe-list">
+        @for (recipe of filtered(); track recipe.id) {
+          <li>
+            <button type="button" class="recipe-row" [class.active]="recipe.id === selectedId()" (click)="open(recipe)">
+              @if (recipe.images[0]; as photo) {
+                <img [src]="smallPhoto(photo)" alt="" loading="lazy" class="thumb">
+              } @else {
+                <span class="thumb placeholder" aria-hidden="true">🍞</span>
+              }
+              <span class="row-text">
+                <span class="row-name">{{ recipe.name }}</span>
+                <span class="row-meta">
+                  {{ recipe.category }}
+                  @if (recipe.batchYield > 1) { · Makes {{ recipe.batchYield }} }
+                  @if (recipe.isHidden) { · Hidden }
+                </span>
+              </span>
+              @if (recipe.steps.length === 0) {
+                <span class="tag">No method yet</span>
+              }
+            </button>
+          </li>
+        } @empty {
+          <li class="muted pad">No recipes match.</li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- Recipe page -->
+  <section class="book-detail" aria-live="polite">
+    @if (selected(); as recipe) {
+      <div class="detail-actions no-print">
+        <button type="button" class="btn-back" (click)="back()">‹ All recipes</button>
+        @if (!isEditing()) {
+          <button type="button" class="btn" (click)="print()">🖨 Print</button>
+          <button type="button" class="btn primary" (click)="startEdit(recipe)">✏️ Edit</button>
+        }
+      </div>
+
+      <article class="recipe" #recipeArticle>
+        <header class="recipe-head">
+          @if (recipe.images[0]; as photo) {
+            <img [src]="smallPhoto(photo)" alt="" class="hero">
+          }
+          <div>
+            <p class="eyebrow">{{ recipe.category }}</p>
+            <h2>{{ recipe.name }}</h2>
+            <p class="meta">
+              Makes {{ makes() }}
+              @if (recipe.prepTimeMinutes) { · Prep {{ recipe.prepTimeMinutes }} min }
+              @if (recipe.bakeTimeMinutes) { · Bake {{ recipe.bakeTimeMinutes }} min }
+            </p>
+          </div>
+        </header>
+
+        @if (isEditing()) {
+          <form class="editor" (ngSubmit)="save(recipe)">
+            <label>
+              <span>Batch size: how many does one batch make?</span>
+              <input type="number" min="1" max="500" step="1" name="yield"
+                     [ngModel]="editYield()" (ngModelChange)="editYield.set($event)">
+            </label>
+            <p class="hint">Ingredient weights are saved per item, so the book multiplies them by this number.</p>
+            <label>
+              <span>Method: leave a blank line between steps</span>
+              <textarea rows="14" name="steps" [ngModel]="editSteps()" (ngModelChange)="editSteps.set($event)"
+                        placeholder="Mix the flour and water. Rest 1 hour.&#10;&#10;Add the levain and salt…"></textarea>
+            </label>
+            <label>
+              <span>Notes (tips, schedule, variations)</span>
+              <textarea rows="5" name="notes" [ngModel]="editNotes()" (ngModelChange)="editNotes.set($event)"></textarea>
+            </label>
+            <p class="hint">
+              Ingredients are edited in the calculator:
+              <a [routerLink]="['/calculator', recipe.id]">edit ingredients</a>.
+            </p>
+            <div class="editor-actions">
+              <button type="button" class="btn" (click)="cancelEdit()" [disabled]="isSaving()">Cancel</button>
+              <button type="submit" class="btn primary" [disabled]="isSaving()">{{ isSaving() ? 'Saving…' : 'Save' }}</button>
+            </div>
+          </form>
+        } @else {
+          <div class="batch-control no-print" role="group" aria-label="Batch size">
+            <span>Batches</span>
+            @for (n of batchPresets; track n) {
+              <button type="button" [class.active]="batches() === n" (click)="setBatches(n)">{{ batchLabel(n) }}</button>
+            }
+            <input type="number" min="0.25" max="50" step="0.25" aria-label="Custom number of batches"
+                   [ngModel]="batches()" (ngModelChange)="setBatches($event)">
+          </div>
+
+          <h3>Ingredients</h3>
+          @if (ingredientRows().length > 0) {
+            <table class="ingredients">
+              <thead>
+                <tr><th scope="col">Ingredient</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Baker's %</th></tr>
+              </thead>
+              <tbody>
+                @for (row of ingredientRows(); track $index) {
+                  <tr>
+                    <td>{{ row.name }}</td>
+                    <td class="num">{{ formatGrams(row.grams) }}</td>
+                    <td class="num muted">{{ formatPercent(row.bakersPercent) }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr><th scope="row">Total dough</th><td class="num">{{ formatGrams(totalGrams()) }}</td><td></td></tr>
+              </tfoot>
+            </table>
+          } @else {
+            <p class="muted">No ingredients yet. <a [routerLink]="['/calculator', recipe.id]">Add them in the calculator</a>.</p>
+          }
+
+          <h3>Method</h3>
+          @if (recipe.steps.length > 0) {
+            <ol class="steps">
+              @for (step of recipe.steps; track $index) {
+                <li>{{ step }}</li>
+              }
+            </ol>
+          } @else {
+            <p class="muted">No method yet. <button type="button" class="link no-print" (click)="startEdit(recipe)">Add it</button></p>
+          }
+
+          @if (recipe.notes) {
+            <h3>Notes</h3>
+            <p class="notes">{{ recipe.notes }}</p>
+          }
+        }
+      </article>
+    } @else {
+      <div class="empty-detail">
+        <span aria-hidden="true">📖</span>
+        <p>Pick a recipe to see the full batch and method.</p>
+      </div>
+    }
+  </section>
+</div>

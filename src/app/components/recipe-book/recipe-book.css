@@ -1,0 +1,483 @@
+.recipe-book {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* ---------- List ---------- */
+.book-list,
+.book-detail {
+  background: var(--card-bg);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px var(--shadow-color);
+}
+
+.book-list {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.book-header {
+  padding: 1.25rem 1.25rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.book-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.progress {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.5rem 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.search-bar input {
+  border: none;
+  outline: none;
+  width: 100%;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 16px;
+}
+
+.chips {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.chips button,
+.batch-control button {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chips button.active,
+.batch-control button.active {
+  background: var(--accent-sage);
+  border-color: var(--accent-sage);
+  color: white;
+}
+
+.recipe-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+  overflow-y: auto;
+}
+
+.recipe-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.6rem;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recipe-row:hover {
+  background: var(--bg-color);
+}
+
+.recipe-row.active {
+  background: color-mix(in srgb, var(--accent-sage) 12%, transparent);
+}
+
+.thumb {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.thumb.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-color);
+  font-size: 1.4rem;
+}
+
+.row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.row-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.row-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.tag {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: var(--tag-bg, #f3efe7);
+  color: var(--text-secondary);
+}
+
+/* ---------- Recipe page ---------- */
+.book-detail {
+  padding: 1.5rem 2rem 2rem;
+  min-height: 60vh;
+}
+
+.detail-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.btn-back {
+  display: none;
+  margin-right: auto;
+  border: none;
+  background: none;
+  color: var(--accent-sage);
+  font: inherit;
+  font-weight: 700;
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+.detail-actions .btn:first-of-type {
+  margin-left: auto;
+}
+
+.btn {
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn.primary {
+  background: var(--accent-sage);
+  border-color: var(--accent-sage);
+  color: white;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.recipe-head {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.hero {
+  width: 120px;
+  height: 120px;
+  border-radius: 16px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.recipe-head h2 {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.meta {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.batch-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: var(--bg-color);
+  margin-bottom: 0.5rem;
+}
+
+.batch-control > span {
+  font-weight: 700;
+  margin-right: 0.25rem;
+}
+
+.batch-control input {
+  width: 5rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 16px;
+}
+
+.recipe h3 {
+  margin: 1.5rem 0 0.6rem;
+  font-size: 1.15rem;
+}
+
+.ingredients {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.ingredients th,
+.ingredients td {
+  padding: 0.5rem 0.4rem;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+}
+
+.ingredients thead th {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.ingredients tfoot th,
+.ingredients tfoot td {
+  font-weight: 700;
+  border-bottom: none;
+}
+
+.num {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  line-height: 1.55;
+}
+
+.steps li {
+  padding-left: 0.25rem;
+  white-space: pre-line;
+}
+
+.notes {
+  white-space: pre-line;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.error {
+  color: #dc2626;
+}
+
+.pad {
+  padding: 1rem 1.25rem;
+}
+
+.link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent-sage);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.empty-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 50vh;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.empty-detail span {
+  font-size: 3rem;
+}
+
+/* ---------- Editor ---------- */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.editor input,
+.editor textarea {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.editor input[type='number'] {
+  max-width: 8rem;
+}
+
+.hint {
+  margin: -0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+/* ---------- Phones: list, then the recipe with a back button ---------- */
+@media (max-width: 768px) {
+  .recipe-book {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .book-list {
+    position: static;
+    max-height: none;
+  }
+
+  .recipe-book.has-selection .book-list,
+  .recipe-book:not(.has-selection) .book-detail {
+    display: none;
+  }
+
+  .book-detail {
+    padding: 1rem 1rem 1.5rem;
+  }
+
+  .btn-back {
+    display: inline-block;
+  }
+
+  .recipe-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .hero {
+    width: 100%;
+    height: 180px;
+  }
+
+  .recipe-head h2 {
+    font-size: 1.45rem;
+  }
+
+  .batch-control button {
+    padding: 0.55rem 0.9rem;
+  }
+
+  /* Keep the ingredient table a real table (styles.css stacks tables into cards on phones). */
+  .ingredients {
+    display: table;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .ingredients thead { display: table-header-group; }
+  .ingredients tbody { display: table-row-group; }
+  .ingredients tfoot { display: table-footer-group; }
+
+  .ingredients tr {
+    display: table-row;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+  }
+
+  .ingredients th,
+  .ingredients td {
+    display: table-cell;
+    position: static;
+    padding: 0.55rem 0.3rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .ingredients td::before {
+    content: none;
+  }
+}

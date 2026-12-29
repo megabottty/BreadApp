@@ -681,3 +681,20 @@ CREATE TABLE IF NOT EXISTS bakery_inventory_log (
 CREATE INDEX IF NOT EXISTS idx_inventory_log_tenant_time ON bakery_inventory_log(tenant_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_inventory_log_order ON bakery_inventory_log(tenant_id, source_order_id) WHERE source_order_id IS NOT NULL;
 ALTER TABLE bakery_inventory_log ENABLE ROW LEVEL SECURITY;
+
+-- Recipe Book: the method for each recipe, for the baker's Recipes tab.
+-- bakery_recipes stores ONE item (one bagel, one cookie); batch_yield is how
+-- many items one batch makes, so the book can show the full batch to mix.
+-- Kept out of bakery_recipes on purpose: that table is publicly readable, and
+-- RLS can't hide one column. Server-only (RLS on, no policies); see
+-- server/routes/recipe-book.cjs. A future paid membership gates this table.
+CREATE TABLE IF NOT EXISTS bakery_recipe_book (
+    recipe_id UUID PRIMARY KEY REFERENCES bakery_recipes(id) ON DELETE CASCADE,
+    tenant_id UUID NOT NULL REFERENCES bakery_tenants(id) ON DELETE CASCADE,
+    batch_yield INTEGER NOT NULL DEFAULT 1 CHECK (batch_yield BETWEEN 1 AND 500),
+    steps JSONB NOT NULL DEFAULT '[]'::jsonb,
+    notes TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_recipe_book_tenant ON bakery_recipe_book(tenant_id);
+ALTER TABLE bakery_recipe_book ENABLE ROW LEVEL SECURITY;

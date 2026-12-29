@@ -3,7 +3,7 @@ const router = express.Router();
 const { createClient } = require('@supabase/supabase-js');
 const { normalizePhone } = require('../utils/phone.cjs');
 const bakerNotify = require('../utils/baker-notify.cjs');
-const { formatBakeDate } = require('../utils/subscriptions.cjs');
+const { formatBakeDate, todayInDenver } = require('../utils/subscriptions.cjs');
 const notificationPrefs = require('../utils/notification-prefs.cjs');
 const orderNotify = require('../utils/order-notify.cjs');
 const pricing = require('../utils/checkout-pricing.cjs');
@@ -84,6 +84,7 @@ const resolveCheckoutTenant = async (req, res, next) => {
 /** Order notices after a card order is saved (one text/email to the customer, the baker's alerts). */
 const checkoutNotify = {
   onNewOrder: async (tenantId, order) => {
+    const isWalkIn = order.orderSource === 'WALK_IN';
     bakerNotify.notifyBaker(supabase, tenantId, 'newOrder', {
       subject: `New order #${order.id} from ${order.customerName}`,
       url: '/manage-orders',
@@ -96,6 +97,9 @@ const checkoutNotify = {
         paid: true
       })
     }).catch(err => console.warn('[BakerNotify] newOrder (card) failed:', err.message));
+    // A POS card sale: the customer is standing at the counter, so no
+    // confirmation text/email and no saved notification preferences.
+    if (isWalkIn) return;
     await notificationPrefs.seedFromCheckout(supabase, tenantId, order.customerId, {
       phone: order.customerPhone,
       email: order.customerEmail,
@@ -170,6 +174,66 @@ router.post('/create-checkout-session', resolveCheckoutTenant, async (req, res) 
     }
     console.error('[Checkout] Session creation failed:', error.message);
     res.status(500).json({ error: 'We couldn\'t start the card payment. Please try again in a moment.' });
+  }
+});
+
+// POST: Card payment for a sale at the counter (the baker's POS). Baker only.
+// Body: { lines: [{ recipeId, packOptionId, quantity }], customerName,
+// customerPhone, tableNumber }. Priced on the server like the storefront,
+// card fee included, but with no pickup-day or contact checks: the customer
+// is right there and takes the bread now. The order is saved (as a COMPLETED
+// walk-in) by the webhook once the customer pays from the QR code.
+router.post('/pos-checkout-session', bakerOnly, async (req, res) => {
+  if (!stripe) {
+    return res.status(500).json({ error: `Card payments are not set up yet: ${stripeConfigProblem || 'Stripe is not configured on the server.'}` });
+  }
+  const isLiveKey = process.env.STRIPE_SECRET_KEY && process.env.STRIPE_SECRET_KEY.startsWith('sk_live');
+  if (isLiveKey && process.env.NODE_ENV !== 'production') {
+    return res.status(403).json({ error: 'Live mode blocked for safety. Use your sk_test_... key in development.' });
+  }
+  const frontendUrl = frontendUrlOrNull();
+  if (!frontendUrl) return res.status(500).json({ error: 'Card payments are not set up yet (FRONTEND_URL is missing on the server).' });
+
+  try {
+    const body = req.body || {};
+    const tenantId = req.bakerTenantId;
+    const quote = await pricing.quoteCheckout(supabase, tenantId, { lines: body.lines }, { customerId: null, priceOnly: true });
+    if (quote.hasSubscription) throw new pricing.CheckoutError('Weekly subscriptions can\'t be sold at the counter.');
+    const table = String(body.tableNumber || '').trim().slice(0, 20);
+    quote.orderId = pricing.newOrderId();
+    quote.pickupDate = todayInDenver();
+    quote.customer = {
+      name: String(body.customerName || '').trim().slice(0, 80) || 'Walk-in Customer',
+      phone: String(body.customerPhone || '').trim().slice(0, 30),
+      email: '',
+      notes: table ? `Table ${table}` : '',
+      notificationPreference: 'SMS'
+    };
+
+    if (cents(quote.cardTotal) < 50) {
+      return res.status(400).json({ error: 'Card payments must be at least $0.50. Take cash for this one.' });
+    }
+
+    const taxRateId = quote.tax > 0
+      ? await stripeCheckout.getStripeTaxRateId(stripe, tenantId, quote.taxRate)
+      : null;
+    const session = await stripe.checkout.sessions.create(stripeCheckout.buildSessionParams({
+      quote,
+      tenantId,
+      customerId: null,
+      frontendUrl,
+      couponId: null,
+      taxRateId,
+      orderSource: 'WALK_IN'
+    }));
+    console.log(`[POS] Session ${session.id} for order ${quote.orderId}: $${quote.cardTotal.toFixed(2)} (fee $${quote.cardFee.toFixed(2)})`);
+    res.json({ url: session.url, orderId: quote.orderId, total: quote.cardTotal });
+  } catch (error) {
+    if (error instanceof pricing.CheckoutError) {
+      return res.status(error.status).json({ error: error.message });
+    }
+    console.error('[POS] Session creation failed:', error.message);
+    res.status(500).json({ error: 'Couldn\'t start the card payment. Please try again.' });
   }
 });
 

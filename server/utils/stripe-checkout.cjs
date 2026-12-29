@@ -43,7 +43,11 @@ const getStripeTaxRateId = async (stripe, tenantId, percent) => {
   return rate.id;
 };
 
-const buildSessionParams = ({ quote, tenantId, customerId, frontendUrl, couponId, taxRateId }) => {
+/**
+ * orderSource: 'WALK_IN' for a POS card sale (the customer is at the counter
+ * and already has the bread); omitted for storefront orders.
+ */
+const buildSessionParams = ({ quote, tenantId, customerId, frontendUrl, couponId, taxRateId, orderSource }) => {
   const mode = quote.hasSubscription ? 'subscription' : 'payment';
   const metadata = {
     orderId: quote.orderId,
@@ -59,7 +63,8 @@ const buildSessionParams = ({ quote, tenantId, customerId, frontendUrl, couponId
     promoCode: quote.promo ? quote.promo.code : '',
     discountApplied: String(quote.discount),
     subtotal: String(quote.subtotal),
-    cardFee: String(quote.cardFee || 0)
+    cardFee: String(quote.cardFee || 0),
+    ...(orderSource ? { orderSource } : {})
   };
   // Exempt lines (by category) get no tax rate; see computeTax.
 
@@ -222,7 +227,9 @@ const fulfillCheckoutSession = async (deps, session) => {
     processingFee: Number(md.cardFee || 0),
     promoCode: md.promoCode || null,
     discountApplied: Number(md.discountApplied || 0),
-    paymentStatus: 'PAID'
+    paymentStatus: 'PAID',
+    // POS card sales: handed over at the counter, so saved as done.
+    orderSource: md.orderSource === 'WALK_IN' ? 'WALK_IN' : 'ONLINE'
   };
 
   let created = false;
@@ -247,8 +254,8 @@ const fulfillCheckoutSession = async (deps, session) => {
       items: order.items,
       notes: order.notes,
       pickup_date: order.pickupDate,
-      order_source: 'ONLINE',
-      status: 'PENDING',
+      order_source: order.orderSource,
+      status: order.orderSource === 'WALK_IN' ? 'COMPLETED' : 'PENDING',
       payment_status: 'PAID',
       promo_code: order.promoCode,
       discount_applied: order.discountApplied,

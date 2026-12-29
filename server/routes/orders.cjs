@@ -16,6 +16,7 @@ const inventoryLog = require('../utils/inventory-log.cjs');
 const receiptScan = require('../utils/receipt-scan.cjs');
 const subscriptions = require('../utils/subscriptions.cjs');
 const loafCapacity = require('../utils/loaf-capacity.cjs');
+const forecast = require('../utils/forecast.cjs');
 const notificationPrefs = require('../utils/notification-prefs.cjs');
 const orderNotify = require('../utils/order-notify.cjs');
 
@@ -105,8 +106,6 @@ const allocateItemRevenue = (order, item, totalUnits) => {
   if (!totalUnits) return 0;
   return (order.total_price || 0) * ((item.quantity || 0) / totalUnits);
 };
-
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 // Tenant columns anyone may read (the storefront needs these).
 const PUBLIC_TENANT_COLUMNS = 'id, name, slug, business_type, description, logo_url, primary_color, secondary_color, '
@@ -940,97 +939,60 @@ router.get('/analytics/forecast', requireBaker(supabase), async (req, res) => {
     return res.status(400).json({ error: 'Tenant not identified' });
   }
 
-  const horizonDays = parseInt(req.query.days || '30', 10);
-  const lookbackDays = 30;
-  const now = new Date();
-  const startLookback = new Date(now);
-  startLookback.setDate(now.getDate() - lookbackDays);
-
   try {
+    const today = subscriptions.todayInDenver();
+    // Orders placed a little before the history window can still have a bake
+    // day inside it, and booked orders for the coming weeks are recent too.
+    const fetchFrom = subscriptions.addDays(today, -(forecast.LOOKBACK_DAYS + 21));
     const { data: orders, error: ordersError } = await supabase
       .from('bakery_orders')
-      .select('*')
+      .select('items, status, pickup_date, created_at, total_price, subtotal, tax_amount, processing_fee, discount_applied')
       .eq('tenant_id', req.tenantId)
-      .gte('created_at', startLookback.toISOString());
-
+      .neq('status', 'CANCELLED')
+      .gte('created_at', `${fetchFrom}T00:00:00Z`);
     if (ordersError) throw ordersError;
+
+    const { data: firstOrder } = await supabase
+      .from('bakery_orders')
+      .select('pickup_date, created_at')
+      .eq('tenant_id', req.tenantId)
+      .neq('status', 'CANCELLED')
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
 
     const { data: recipes, error: recipesError } = await supabase
       .from('bakery_recipes')
-      .select('id, name, price')
+      .select('id, name, price, pack_options')
       .eq('tenant_id', req.tenantId);
-
     if (recipesError) throw recipesError;
 
-    const recipeTotals = {};
-    const dayBucket = {};
+    const { data: activeSubs } = await supabase
+      .from('bakery_subscriptions')
+      .select('recipe_id, recipe_name, quantity, next_bake_date, skipped_dates, status')
+      .eq('tenant_id', req.tenantId)
+      .eq('status', 'ACTIVE');
 
-    orders.forEach(order => {
-      const datePart = order.created_at ? order.created_at.split('T')[0] : null;
-      if (!datePart) return;
-      const totalUnits = sumQuantities(order.items || []);
-      dayBucket[datePart] = dayBucket[datePart] || { units: 0, revenue: 0 };
-      dayBucket[datePart].units += totalUnits;
-      dayBucket[datePart].revenue += order.total_price || 0;
+    const { data: tenantRow } = await supabase
+      .from('bakery_tenants')
+      .select('closed_dates')
+      .eq('id', req.tenantId)
+      .maybeSingle();
 
-      (order.items || []).forEach(item => {
-        const key = item.recipeId || item.name;
-        if (!recipeTotals[key]) {
-          recipeTotals[key] = { name: item.name, recipeId: item.recipeId || null, units: 0, revenue: 0 };
-        }
-        recipeTotals[key].units += item.quantity || 0;
-        recipeTotals[key].revenue += allocateItemRevenue(order, item, totalUnits);
-      });
+    const result = forecast.buildForecast({
+      orders: orders || [],
+      recipes: recipes || [],
+      subscriptions: activeSubs || [],
+      closedDates: Array.isArray(tenantRow?.closed_dates) ? tenantRow.closed_dates : [],
+      today,
+      horizonDays: req.query.days || 30,
+      firstOrderDay: firstOrder ? forecast.bakeDayOf(firstOrder) : null
     });
+    const { items: forecastItems, trendFactor, confidenceScore } = result;
+    const horizonDays = result.horizonDays;
 
-    const dates = Object.keys(dayBucket).sort();
-    const last7 = dates.slice(-7);
-    const prev7 = dates.slice(-14, -7);
-
-    const avgUnits = (arr) => {
-      if (arr.length === 0) return 0;
-      return arr.reduce((sum, d) => sum + (dayBucket[d]?.units || 0), 0) / arr.length;
-    };
-
-    const last7Avg = avgUnits(last7);
-    const prev7Avg = avgUnits(prev7);
-    const trendFactor = prev7Avg > 0 ? clamp(last7Avg / prev7Avg, 0.5, 1.5) : 1;
-
-    const coverage = clamp(dates.length / lookbackDays, 0, 1);
-    const confidenceScore = Math.round((0.4 + coverage * 0.5) * 100);
-
-    const topRecipes = Object.values(recipeTotals)
-      .sort((a, b) => b.units - a.units)
-      .slice(0, 10);
-
-    const forecastItems = [];
-    const horizonDates = [];
-    for (let i = 0; i < horizonDays; i++) {
-      const d = new Date(now);
-      d.setDate(d.getDate() + i);
-      horizonDates.push(toDateString(d));
-    }
-
-    topRecipes.forEach(recipe => {
-      const avgDailyUnits = dates.length > 0 ? recipe.units / dates.length : 0;
-      const recipePrice = recipes.find(r => r.id === recipe.recipeId)?.price || 0;
-
-      horizonDates.forEach(dateStr => {
-        const units = Math.max(0, Math.round(avgDailyUnits * trendFactor));
-        forecastItems.push({
-          forecast_date: dateStr,
-          recipe_id: recipe.recipeId,
-          recipe_name: recipe.name,
-          forecast_units: units,
-          forecast_revenue: units * recipePrice,
-          order_source: 'ALL',
-          confidence_score: confidenceScore
-        });
-      });
-    });
-
-    const forecastStart = horizonDates[0];
-    const forecastEnd = horizonDates[horizonDates.length - 1];
+    const forecastStart = result.startDate;
+    const forecastEnd = result.endDate;
 
     const { data: forecastRecord, error: forecastError } = await supabase
       .from('bakery_forecasts')
@@ -1039,7 +1001,7 @@ router.get('/analytics/forecast', requireBaker(supabase), async (req, res) => {
         start_date: forecastStart,
         end_date: forecastEnd,
         horizon_days: horizonDays,
-        method: 'SIMPLE_TREND',
+        method: 'WEEKDAY_TREND',
         confidence_level: confidenceScore >= 75 ? 'HIGH' : confidenceScore >= 55 ? 'MEDIUM' : 'LOW'
       })
       .select()

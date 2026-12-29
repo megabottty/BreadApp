@@ -244,8 +244,9 @@
                 <label class="payment-choice" [class.selected]="paymentChoice() === 'PICKUP'">
                   <input type="radio" name="paymentMethod" value="pickup" [checked]="paymentChoice() === 'PICKUP'" (change)="paymentChoice.set('PICKUP')">
                   <span class="choice-text">
-                    <strong>🏡 At pickup <span class="no-fee">No fee for cash</span></strong>
-                    <small>Cash when you collect, or card (+3% + $1 processing fee)</small>
+                    <strong>🏡 Pay at pickup</strong>
+                    <small>💵 Cash: no fee</small>
+                    <small>💳 Card: adds a 3% + $1 processing fee</small>
                   </span>
                 </label>
               }

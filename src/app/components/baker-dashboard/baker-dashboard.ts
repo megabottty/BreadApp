@@ -6,6 +6,7 @@ import { OrdersManagerComponent } from '../orders-manager/orders-manager';
 import { BakeryLedgerComponent } from '../bakery-ledger/bakery-ledger';
 import { RecipeCalculatorComponent } from '../recipe-calculator/recipe-calculator';
 import { PosTerminalComponent } from '../pos-terminal/pos-terminal';
+import { RecipeBookComponent } from '../recipe-book/recipe-book';
 import { BakerNotificationSettingsComponent } from '../baker-notification-settings/baker-notification-settings';
 import { ClosedDaysSettingsComponent } from '../closed-days-settings/closed-days-settings';
 import { TenantService } from '../../services/tenant.service';
@@ -29,7 +30,8 @@ import { CalculatedRecipe, Order, aggregateOrders, calculateMasterDough } from '
     OrdersManagerComponent,
     BakeryLedgerComponent,
     RecipeCalculatorComponent,
-    PosTerminalComponent
+    PosTerminalComponent,
+    RecipeBookComponent
   ],
   templateUrl: './baker-dashboard.html',
   styleUrls: ['./baker-dashboard.css']
@@ -44,7 +46,7 @@ export class BakerDashboardComponent {
 
   ovenCapacityValue = signal<number>(6);
 
-  activeTab = signal<'orders' | 'pos' | 'ledger' | 'recipes' | 'settings' | 'inventory' | 'forecast' | 'billing'>('orders');
+  activeTab = signal<'orders' | 'pos' | 'ledger' | 'recipe-book' | 'recipes' | 'settings' | 'inventory' | 'forecast' | 'billing'>('orders');
   businessAnalyticsComponent = signal<Type<any> | null>(null);
   currentTenant = this.tenantService.tenant;
 

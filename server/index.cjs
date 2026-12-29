@@ -139,6 +139,7 @@ app.use('/api', apiLimiter);
 app.use('/api/contact-us', sensitiveLimiter);
 app.use('/api/orders/register-bakery', sensitiveLimiter);
 app.use('/api/payments/create-checkout-session', sensitiveLimiter);
+app.use('/api/payments/pos-checkout-session', sensitiveLimiter);
 app.use('/api/payments/create-setup-session', sensitiveLimiter);
 
 // Specifically mount the webhook route BEFORE global body parser
@@ -230,6 +231,7 @@ const orderRoutes = require('./routes/orders.cjs');
 const notificationRoutes = require('./routes/notifications.cjs');
 const contactRoutes = require('./routes/contact.cjs');
 const taxRoutes = require('./routes/tax.cjs');
+const recipeBookRoutes = require('./routes/recipe-book.cjs');
 const expenseRoutes = require('./routes/expenses.cjs');
 const notificationSchedulerRoutes = require('./routes/notifications-scheduler.cjs');
 
@@ -238,6 +240,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/contact-us', contactRoutes);
 app.use('/api/tax', taxRoutes);
+app.use('/api/recipe-book', recipeBookRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/notifications-scheduler', notificationSchedulerRoutes);
 

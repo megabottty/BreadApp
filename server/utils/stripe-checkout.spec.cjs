@@ -107,6 +107,22 @@ describe('fulfillCheckoutSession', () => {
     expect(supabase.tables.bakery_orders).toHaveLength(0);
   });
 
+  it('saves a POS card sale (orderSource WALK_IN) as a completed walk-in order', async () => {
+    const supabase = fakeSupabase();
+    const notify = { onNewOrder: vi.fn(async () => {}) };
+    const session = paidSession({ mode: 'payment', subscription: null, payment_intent: 'pi_1' });
+    session.metadata = { ...session.metadata, customerId: 'guest', customerEmail: '', orderSource: 'WALK_IN' };
+    await fulfillCheckoutSession({ stripe: fakeStripe, supabase, notify }, session);
+    expect(supabase.tables.bakery_orders[0]).toMatchObject({ order_source: 'WALK_IN', status: 'COMPLETED', payment_status: 'PAID' });
+    expect(notify.onNewOrder.mock.calls[0][1].orderSource).toBe('WALK_IN');
+  });
+
+  it('keeps storefront card orders ONLINE and PENDING', async () => {
+    const supabase = fakeSupabase();
+    await fulfillCheckoutSession({ stripe: fakeStripe, supabase }, paidSession({ mode: 'payment', subscription: null }));
+    expect(supabase.tables.bakery_orders[0]).toMatchObject({ order_source: 'ONLINE', status: 'PENDING' });
+  });
+
   it('finds the bakery by slug for sessions started before tenantId was stored', async () => {
     const supabase = fakeSupabase();
     const session = paidSession({ mode: 'payment', subscription: null, payment_intent: 'pi_1' });
@@ -148,6 +164,14 @@ describe('buildSessionParams', () => {
     expect(fee).toMatchObject({ quantity: 1, price_data: { unit_amount: 162, product_data: { name: 'Card processing fee', metadata: { fee: 'card' } } } });
     expect(fee.tax_rates).toBeUndefined();
     expect(params.metadata.cardFee).toBe('1.62');
+  });
+
+  it('marks POS sessions with orderSource, and leaves storefront ones without it', () => {
+    const pos = buildSessionParams({ quote, tenantId: 't1', customerId: null, frontendUrl: 'https://shop.example', couponId: null, orderSource: 'WALK_IN' });
+    expect(pos.metadata.orderSource).toBe('WALK_IN');
+    expect(pos.payment_intent_data.metadata.orderSource).toBe('WALK_IN');
+    const web = buildSessionParams({ quote, tenantId: 't1', customerId: null, frontendUrl: 'https://shop.example', couponId: null });
+    expect(web.metadata.orderSource).toBeUndefined();
   });
 
   it('repeats the fee weekly for subscriptions', () => {

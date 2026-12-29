@@ -15,8 +15,11 @@
       <button [class.active]="activeTab() === 'ledger'" (click)="activeTab.set('ledger')" [attr.aria-current]="activeTab() === 'ledger' ? 'page' : null">
         <span class="icon" aria-hidden="true">💰</span> Ledger
       </button>
+      <button [class.active]="activeTab() === 'recipe-book'" (click)="activeTab.set('recipe-book')" [attr.aria-current]="activeTab() === 'recipe-book' ? 'page' : null">
+        <span class="icon" aria-hidden="true">📖</span> Recipes
+      </button>
       <button [class.active]="activeTab() === 'recipes'" (click)="activeTab.set('recipes')" [attr.aria-current]="activeTab() === 'recipes' ? 'page' : null">
-        <span class="icon" aria-hidden="true">⚖️</span> {{ currentTenant()?.business_type === 'BAKERY' ? 'Recipes' : 'Products' }}
+        <span class="icon" aria-hidden="true">⚖️</span> Products
       </button>
       <button [class.active]="activeTab() === 'settings'" (click)="activeTab.set('settings')" [attr.aria-current]="activeTab() === 'settings' ? 'page' : null">
         <span class="icon" aria-hidden="true">⚙️</span> Business Settings
@@ -50,6 +53,9 @@
     }
     @if (activeTab() === 'ledger') {
       <app-bakery-ledger></app-bakery-ledger>
+    }
+    @if (activeTab() === 'recipe-book') {
+      <app-recipe-book></app-recipe-book>
     }
     @if (activeTab() === 'recipes') {
       <app-recipe-calculator></app-recipe-calculator>

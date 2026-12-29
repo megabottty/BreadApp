@@ -78,6 +78,9 @@
 }
 
 .product-card {
+  font: inherit;
+  text-align: left;
+  color: inherit;
   background: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: 12px;
@@ -99,6 +102,13 @@
   margin: 0;
   font-size: 1.1rem;
   color: var(--text-primary);
+}
+
+.product-info .pack {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .product-info .category {
@@ -296,6 +306,18 @@
   transition: all 0.2s;
 }
 
+.method-btn small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+.method-btn.active small {
+  color: inherit;
+}
+
 .method-btn.active {
   border-color: var(--accent-sage);
   background: color-mix(in srgb, var(--accent-sage) 10%, transparent);
@@ -452,4 +474,279 @@
 
 .btn-qr-done:hover {
   background: var(--accent-sage-dark);
+}
+
+/* Current order: header actions, customer toggle, quote status */
+.cart-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cart-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.item-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.customer-toggle {
+  background: none;
+  border: none;
+  padding: 0.25rem 0;
+  margin-bottom: 0.75rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.quote-pending,
+.quote-error {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.quote-error {
+  color: #dc2626;
+}
+
+/* Phone-only pieces stay hidden on larger screens */
+.mobile-order-bar,
+.sheet-backdrop,
+.btn-sheet-close {
+  display: none;
+}
+
+/* ---------- Phones: products full screen, order in a bottom sheet ---------- */
+@media (max-width: 768px) {
+  .pos-container {
+    display: block;
+    height: auto;
+    padding-bottom: 5.5rem; /* room for the order bar */
+  }
+
+  .product-selection {
+    border-radius: 12px;
+    overflow: visible;
+  }
+
+  .pos-header {
+    padding: 0.75rem;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .search-bar {
+    margin-bottom: 0.6rem;
+  }
+
+  .search-bar input {
+    font-size: 16px; /* stops iOS zooming into the field */
+  }
+
+  .category-tabs {
+    padding-bottom: 0.25rem;
+    scrollbar-width: none;
+  }
+
+  .category-tabs button {
+    padding: 0.5rem 1rem;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    padding: 0.75rem;
+    overflow: visible;
+  }
+
+  .product-card {
+    padding: 0.85rem;
+    min-height: 96px;
+  }
+
+  .product-card:hover {
+    transform: none;
+  }
+
+  .product-card:active {
+    border-color: var(--accent-sage);
+    background: color-mix(in srgb, var(--accent-sage) 10%, var(--card-bg));
+  }
+
+  .product-info h3 {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+
+  .product-price {
+    margin-top: 0.5rem;
+  }
+
+  /* Sticky bar: item count, total, open the order */
+  .mobile-order-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    z-index: 900;
+    padding: 0.9rem 1.1rem;
+    border: none;
+    border-radius: 14px;
+    background: var(--accent-sage);
+    color: white;
+    font: inherit;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  .mobile-order-bar.bump {
+    transform: scale(1.04);
+  }
+
+  .bar-total {
+    margin-left: auto;
+    font-size: 1.1rem;
+  }
+
+  .bar-action {
+    font-size: 0.85rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .sheet-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    background: rgba(0, 0, 0, 0.45);
+  }
+
+  /* The order: a bottom sheet, closed until the bar is tapped */
+  .pos-cart {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 88vh;
+    max-height: 88dvh;
+    z-index: 1000;
+    border-radius: 20px 20px 0 0;
+    transform: translateY(110%);
+    transition: transform 0.25s ease;
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
+  }
+
+  .pos-cart.open {
+    transform: translateY(0);
+  }
+
+  .cart-header {
+    padding: 1rem 1rem 0.75rem;
+  }
+
+  .btn-sheet-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+
+  .btn-clear {
+    padding: 0.55rem 0.9rem;
+  }
+
+  .cart-items {
+    padding: 0.75rem 1rem;
+    gap: 0.75rem;
+    min-height: 0;
+  }
+
+  .cart-item {
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .item-info {
+    min-width: 0;
+  }
+
+  .item-controls {
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .item-controls button {
+    width: 44px;
+    height: 44px;
+    font-size: 1.2rem;
+  }
+
+  .cart-empty {
+    margin-top: 1.5rem;
+  }
+
+  .cart-footer {
+    padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 12px var(--shadow-color);
+  }
+
+  .customer-details input {
+    font-size: 16px;
+    padding: 0.75rem;
+  }
+
+  .payment-methods {
+    margin-bottom: 0.75rem;
+  }
+
+  .method-btn {
+    padding: 0.7rem;
+  }
+
+  .totals {
+    margin-bottom: 0.75rem;
+  }
+
+  .total-row {
+    margin-bottom: 0.3rem;
+  }
+
+  .total-row.main {
+    font-size: 1.25rem;
+  }
+
+  .qr-code-image {
+    width: 240px;
+    height: 240px;
+  }
+
+  .qr-modal-content {
+    padding: 2rem 1.25rem;
+  }
 }

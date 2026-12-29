@@ -1,5 +1,5 @@
 <div class="pos-container">
-  <!-- Left Side: Product Selection -->
+  <!-- Products (full screen on phones) -->
   <div class="product-selection">
     <header class="pos-header">
       <div class="search-bar">
@@ -24,16 +24,19 @@
     </header>
 
     <div class="product-grid">
-      @for (product of filteredProducts(); track product.id) {
-        <div class="product-card" (click)="addToCart(product)">
+      @for (option of filteredOptions(); track option.key) {
+        <button type="button" class="product-card" (click)="add(option)">
           <div class="product-info">
-            <h3>{{product.name}}</h3>
-            <p class="category">{{product.category}}</p>
+            <h3>{{option.productName}}</h3>
+            @if (option.packLabel) {
+              <p class="pack">{{option.packLabel}}</p>
+            }
+            <p class="category">{{categoryOf(option)}}</p>
           </div>
           <div class="product-price">
-            {{product.price | currency}}
+            {{option.price | currency}}
           </div>
-        </div>
+        </button>
       } @empty {
         <div class="empty-state">
           <p>No products found in this category.</p>
@@ -42,91 +45,129 @@
     </div>
   </div>
 
-  <!-- Right Side: Cart & Checkout -->
-  <aside class="pos-cart">
+  <!-- Phones: tap the bar to open the current order -->
+  @if (cart().length > 0 && !cartOpen()) {
+    <button type="button" class="mobile-order-bar" [class.bump]="justAdded()" (click)="cartOpen.set(true)">
+      <span class="bar-count">🛒 {{itemCount()}} {{itemCount() === 1 ? 'item' : 'items'}}</span>
+      <span class="bar-total">{{totals().total | currency}}</span>
+      <span class="bar-action">Review order ▲</span>
+    </button>
+  }
+  @if (cartOpen()) {
+    <div class="sheet-backdrop" (click)="cartOpen.set(false)"></div>
+  }
+
+  <!-- Current order: side panel on desktop, bottom sheet on phones -->
+  <aside class="pos-cart" [class.open]="cartOpen()" aria-label="Current order">
     <div class="cart-header">
-      <div style="display: flex; align-items: center; gap: 0.5rem;">
+      <div class="cart-title">
         <h2>Current Order</h2>
         <button class="btn-hint-mini" (click)="showHint()">💡</button>
       </div>
-      <button class="btn-clear" (click)="clearCart()" [disabled]="cart().length === 0">Clear</button>
+      <div class="cart-header-actions">
+        <button class="btn-clear" (click)="clearCart()" [disabled]="cart().length === 0">Clear</button>
+        <button class="btn-sheet-close" (click)="cartOpen.set(false)" aria-label="Close order">✕</button>
+      </div>
     </div>
 
     <div class="cart-items">
-      @for (item of cartWithPrices(); track item.recipeId; let i = $index) {
+      @for (line of cart(); track line.option.key) {
         <div class="cart-item">
           <div class="item-info">
-            <span class="item-name">{{item.name}}</span>
-            <span class="item-price">{{item.price | currency}}</span>
+            <span class="item-name">{{line.option.label}}</span>
+            <span class="item-price">{{line.option.price | currency}} each · {{line.option.price * line.packCount | currency}}</span>
           </div>
           <div class="item-controls">
-            <button (click)="updateQuantity(i, -1)">-</button>
-            <span class="quantity">{{item.quantity}}</span>
-            <button (click)="updateQuantity(i, 1)">+</button>
-            <button class="btn-remove" (click)="removeFromCart(i)">×</button>
+            <button (click)="updateQuantity(line.option.key, -1)" [disabled]="line.packCount <= 1" aria-label="One fewer">−</button>
+            <span class="quantity">{{line.packCount}}</span>
+            <button (click)="updateQuantity(line.option.key, 1)" aria-label="One more">+</button>
+            <button class="btn-remove" (click)="removeFromCart(line.option.key)" aria-label="Remove">×</button>
           </div>
         </div>
       } @empty {
         <div class="cart-empty">
           <span class="icon">🛒</span>
           <p>Your cart is empty</p>
-          <p class="hint">Click a product to add it to the order</p>
+          <p class="hint">Tap a product to add it to the order</p>
         </div>
       }
     </div>
 
     <div class="cart-footer">
-      <div class="customer-details">
-        <input type="text" placeholder="Customer Name (Optional)" [(ngModel)]="customerName">
-        <input type="tel" placeholder="Phone Number (Optional)" [(ngModel)]="customerPhone">
-        @if (tenantService.tenant()?.business_type === 'RESTAURANT') {
-          <input type="text" placeholder="Table Number" [(ngModel)]="tableNumber">
-        }
+      <button type="button" class="customer-toggle" (click)="showCustomerDetails.set(!showCustomerDetails())"
+              [attr.aria-expanded]="showCustomerDetails()">
+        {{showCustomerDetails() ? '▾' : '▸'}} Customer details (optional)
+      </button>
+      @if (showCustomerDetails()) {
+        <div class="customer-details">
+          <input type="text" placeholder="Customer name" [(ngModel)]="customerName">
+          <input type="tel" placeholder="Phone number" [(ngModel)]="customerPhone">
+          @if (tenantService.tenant()?.business_type === 'RESTAURANT') {
+            <input type="text" placeholder="Table number" [(ngModel)]="tableNumber">
+          }
+        </div>
+      }
+
+      <div class="payment-methods" role="radiogroup" aria-label="Payment method">
+        <button
+          class="method-btn"
+          role="radio"
+          [attr.aria-checked]="paymentMethod() === 'CASH'"
+          [class.active]="paymentMethod() === 'CASH'"
+          (click)="paymentMethod.set('CASH')"
+        >
+          💵 Cash
+          <small>No fee</small>
+        </button>
+        <button
+          class="method-btn"
+          role="radio"
+          [attr.aria-checked]="paymentMethod() === 'CARD'"
+          [class.active]="paymentMethod() === 'CARD'"
+          (click)="paymentMethod.set('CARD')"
+        >
+          💳 Card
+          <small>+3% + $1 fee</small>
+        </button>
       </div>
 
       <div class="totals">
         <div class="total-row">
           <span>Subtotal</span>
-          <span>{{cartSubtotal() | currency}}</span>
+          <span>{{totals().subtotal | currency}}</span>
         </div>
-        @if (cartTax() > 0) {
+        @if (totals().tax > 0) {
           <div class="total-row">
             <span>Tax</span>
-            <span>{{cartTax() | currency}}</span>
+            <span>{{totals().tax | currency}}</span>
+          </div>
+        }
+        @if (totals().cardFee > 0) {
+          <div class="total-row">
+            <span>Card fee (3% + $1)</span>
+            <span>{{totals().cardFee | currency}}</span>
           </div>
         }
         <div class="total-row main">
           <span>Total</span>
-          <span>{{cartTotal() | currency}}</span>
+          <span>{{totals().total | currency}}</span>
         </div>
-      </div>
-
-      <div class="payment-methods">
-        <button
-          class="method-btn"
-          [class.active]="paymentMethod() === 'CARD'"
-          (click)="paymentMethod.set('CARD')"
-        >
-          💳 Card
-        </button>
-        <button
-          class="method-btn"
-          [class.active]="paymentMethod() === 'CASH'"
-          (click)="paymentMethod.set('CASH')"
-        >
-          💵 Cash
-        </button>
+        @if (quoteError(); as problem) {
+          <p class="quote-error" role="alert">{{problem}}</p>
+        } @else if (cart().length > 0 && !quote()) {
+          <p class="quote-pending">Updating total…</p>
+        }
       </div>
 
       <button
         class="btn-checkout"
-        [disabled]="cart().length === 0 || isProcessing()"
+        [disabled]="cart().length === 0 || isProcessing() || !quote()"
         (click)="checkout()"
       >
         @if (isProcessing()) {
           <span class="spinner"></span> Processing...
         } @else {
-          Complete Sale ({{cartTotal() | currency}})
+          Complete Sale ({{totals().total | currency}})
         }
       </button>
     </div>

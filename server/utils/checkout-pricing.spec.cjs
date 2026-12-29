@@ -9,7 +9,9 @@ const {
   CheckoutError,
   computeTax,
   computeCardFee,
-  cardFeeFor
+  cardFeeFor,
+  quoteCheckout,
+  roundMoney
 } = require('./checkout-pricing.cjs');
 const { normalizePhone } = require('./phone.cjs');
 
@@ -220,5 +222,42 @@ describe('card processing fee', () => {
     // $40 + $2 fee, $4 off spread over $42: the bread keeps 40 - 4 x 40/42.
     const tax = computeTax({ lines, subtotal: 40, discount: 4, settings: tax3, untaxedExtra: 2 }).tax;
     expect(tax).toBe(Math.round((40 - 4 * 40 / 42) * 3) / 100);
+  });
+});
+
+describe('quoteCheckout for a POS sale (priceOnly)', () => {
+  /** Every query returns the table's rows. */
+  const fakeSupabase = (tables) => ({
+    from(table) {
+      const rows = tables[table] || [];
+      const query = {
+        select: () => query, eq: () => query, neq: () => query, in: () => query,
+        gte: () => query, lte: () => query, or: () => query,
+        maybeSingle: () => Promise.resolve({ data: rows[0] || null, error: null }),
+        then: (resolve, reject) => Promise.resolve({ data: rows, error: null }).then(resolve, reject)
+      };
+      return query;
+    }
+  });
+  const supabase = fakeSupabase({
+    bakery_recipes: [{
+      id: 'rolls', name: 'Dinner Rolls', category: 'BREAD', price: 3,
+      pack_options: [{ id: 'p6', label: '6 Pack', size: 6, price: 12 }]
+    }],
+    bakery_tax_settings: [{ collect_sales_tax: true, sales_tax_rate: 3, tax_exempt_categories: [] }]
+  });
+
+  it('prices the pack with no pickup day or contact details, and adds the 3% + $1 card fee', async () => {
+    const quote = await quoteCheckout(supabase, 't1', { lines: [{ recipeId: 'rolls', packOptionId: 'p6', quantity: 2 }] }, { priceOnly: true });
+    expect(quote.subtotal).toBe(24);
+    expect(quote.tax).toBe(0.72);
+    expect(quote.total).toBe(24.72);
+    expect(quote.cardFee).toBe(roundMoney(1 + 0.03 * 24.72));
+    expect(quote.cardTotal).toBeGreaterThan(quote.total);
+    expect(quote.customer).toBeNull();
+  });
+
+  it('still rejects an empty bag', async () => {
+    await expect(quoteCheckout(supabase, 't1', { lines: [] }, { priceOnly: true })).rejects.toThrow(/bag is empty/);
   });
 });
