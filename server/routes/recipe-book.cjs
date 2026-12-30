@@ -1,6 +1,6 @@
 /**
  * Recipe Book: every recipe with its batch size, method and notes, for the
- * baker's Recipes tab. Baker only; the method lives in bakery_recipe_book,
+ * baker's Bake Book tab. Baker only; the method lives in bakery_recipe_book,
  * which (unlike bakery_recipes) has no public read policy.
  */
 const express = require('express');

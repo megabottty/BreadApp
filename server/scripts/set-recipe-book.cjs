@@ -51,6 +51,34 @@ const RECIPES = [
     ],
     notes: 'Same dough as the Plain Sourdough Bread; the cheese and garlic go in at shaping, right before the basket.'
   },
+  {
+    name: 'Cinnamon Swirl Sourdough Loaf',
+    batchYield: 1,
+    steps: [
+      ...PLAIN_SOURDOUGH_STEPS.slice(0, 4),
+      'Shape, add the cinnamon, cold ferment: Turn the dough onto a floured surface and gently spread it out. Sprinkle 10 g of cinnamon all throughout. Fold or roll the dough up over the cinnamon and shape into a round. Cover with a bowl and rest for 30 minutes. Reshape gently into a round, transfer to a basket or bowl lined with a cloth dusted with rice flour (or parchment paper), cover loosely, and refrigerate overnight.',
+      ...PLAIN_SOURDOUGH_STEPS.slice(5)
+    ],
+    notes: 'Same dough as the Plain Sourdough Bread; the cinnamon goes in at shaping, right before the basket.'
+  },
+  {
+    name: 'Cinnamon Raisin Brown Sugar Butter Sourdough',
+    batchYield: 1,
+    steps: [
+      'Levain: Mix 28 g ripe starter, 28 g flour and 28 g water. Let it ripen 3–4 hours at about 78°F, until doubled, very bubbly, milky-sweet smelling and just about to fall. Keep the dough at 78°F throughout for best results.',
+      'Fermentolyse: Mix 80 g of the levain with 280 g of water in a large bowl (warm or cool the water so the dough stays near 78°F). Add 400 g bread flour and mix until a shaggy dough forms. Rest 30 minutes.',
+      'Mix: Add 10 g salt and the remaining 20 g of water. Squeeze and pinch the dough through your fingers until it breaks apart and comes back together, then fold, slap and stretch it against the bowl (wet hands help) until the salt and water are fully absorbed and the dough is cohesive and strong. A stand mixer works too.',
+      'Stretch & folds: 1 hour into bulk, do the first set (wet hand, pull the dough up and over itself, quarter turn, repeat 4 times), then cover and rest 30 minutes. Set 2: add 100 g raisins and fold them in. Set 3, 30 minutes later: the raisins keep spreading and the dough should feel strong; add a couple more folds if it still feels loose. Set 4, 30 minutes later, is optional.',
+      'Finish bulk: Rest the dough somewhere warm for about 2–3 hours more at 78°F, until it has puffed 30–40%, looks aerated, pulls away from the bowl edges and has a few bubbles on the top and sides. If not, give it another 30 minutes or so.',
+      'Filling & basket: Mix 44 g softened butter, 48 g brown sugar, 5 g ground cinnamon, about 2 g flour and a pinch of salt into a paste. Line a banneton or bowl, or dust it well with rice flour.',
+      'Shape: Turn the dough out and gently pull it into roughly a 12 × 16 inch rectangle (it doesn’t need to be thin). Dollop most of the filling over it, fold one side to the middle and then the other, spread the rest of the filling on top, and roll it up into a cylinder or round. Put it straight into the basket with minimal handling: the sugar pulls moisture out of the dough, so work quickly.',
+      'Cold ferment: Cover and refrigerate overnight, about 18–20 hours. (Same-day option: rise 3–4 hours at room temperature instead, then chill it a few minutes in the fridge or freezer before scoring.)',
+      'Preheat: Put the Dutch oven, lid on, in the oven and preheat to 500°F; let it heat about 30 minutes.',
+      'Score: Take the loaf straight from the fridge, uncover, put parchment on top and flip it onto the parchment. Dust with a little flour if you like and make one slash about 1 inch deep (loaves with inclusions don’t take fancy scoring).',
+      'Bake: Lower the loaf on its parchment into the hot Dutch oven, cover, and bake at 450°F for 25 minutes. Remove the lid, lower to 400°F and bake about 20 minutes more, until the inside reaches 205°F. Cool completely before cutting.'
+    ],
+    notes: 'Scaled from a 500 g flour recipe to 400 g (0.8×). If your oven runs hot or the pot is dark cast iron, put a sheet pan on the rack below and bake the first 25 minutes at 425°F instead of 450°F so the bottom doesn’t burn.'
+  },
 ];
 
 const args = process.argv.slice(2);

@@ -97,7 +97,7 @@ export class RecipeBookComponent {
       },
       error: (err: HttpErrorResponse) => {
         console.error('[RecipeBook] load failed:', err);
-        this.loadError.set(this.errorMessage(err, 'Could not load your recipes.'));
+        this.loadError.set(this.errorMessage(err, 'Could not load the bake book.'));
         this.isLoading.set(false);
       }
     });
@@ -147,7 +147,7 @@ export class RecipeBookComponent {
       },
       error: (err: HttpErrorResponse) => {
         this.isSaving.set(false);
-        this.toastService.error(this.errorMessage(err, 'Could not save the recipe.'));
+        this.toastService.error(this.errorMessage(err, 'Could not save this bake book entry.'));
       }
     });
   }

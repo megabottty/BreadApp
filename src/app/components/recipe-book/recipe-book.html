@@ -1,14 +1,14 @@
 <div class="recipe-book" [class.has-selection]="selected()">
   <!-- List -->
-  <section class="book-list" aria-label="All recipes">
+  <section class="book-list" aria-label="Bake Book">
     <header class="book-header">
-      <h1>📖 Recipes</h1>
+      <h1>📖 Bake Book</h1>
       @if (!isLoading() && recipes().length > 0) {
         <p class="progress">{{ withMethodCount() }} of {{ recipes().length }} have a method</p>
       }
       <div class="search-bar">
         <span aria-hidden="true">🔍</span>
-        <input type="search" placeholder="Search recipes..." aria-label="Search recipes"
+        <input type="search" placeholder="Search the bake book..." aria-label="Search the bake book"
                [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)">
       </div>
       <div class="chips">
@@ -19,7 +19,7 @@
     </header>
 
     @if (isLoading()) {
-      <p class="muted pad">Loading recipes…</p>
+      <p class="muted pad">Loading the bake book…</p>
     } @else if (loadError(); as problem) {
       <div class="pad">
         <p class="error">{{ problem }}</p>
@@ -49,7 +49,7 @@
             </button>
           </li>
         } @empty {
-          <li class="muted pad">No recipes match.</li>
+          <li class="muted pad">Nothing matches.</li>
         }
       </ul>
     }
@@ -59,7 +59,7 @@
   <section class="book-detail" aria-live="polite">
     @if (selected(); as recipe) {
       <div class="detail-actions no-print">
-        <button type="button" class="btn-back" (click)="back()">‹ All recipes</button>
+        <button type="button" class="btn-back" (click)="back()">‹ Bake Book</button>
         @if (!isEditing()) {
           <button type="button" class="btn" (click)="print()">🖨 Print</button>
           <button type="button" class="btn primary" (click)="startEdit(recipe)">✏️ Edit</button>
@@ -161,7 +161,7 @@
     } @else {
       <div class="empty-detail">
         <span aria-hidden="true">📖</span>
-        <p>Pick a recipe to see the full batch and method.</p>
+        <p>Pick an item to see the full batch and method.</p>
       </div>
     }
   </section>
