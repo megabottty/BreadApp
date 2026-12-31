@@ -60,9 +60,14 @@
 
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
-  overflow-x: auto;
   padding-bottom: 0.25rem;
+}
+
+/* Keep each chip as wide as its label (flex items shrink by default). */
+.chips button {
+  flex: 0 0 auto;
 }
 
 .chips button,
