@@ -44,9 +44,14 @@
 
 .category-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  overflow-x: auto;
   padding-bottom: 0.5rem;
+}
+
+/* Keep each chip as wide as its label (flex items shrink by default). */
+.category-tabs button {
+  flex: 0 0 auto;
 }
 
 .category-tabs button {
@@ -72,6 +77,11 @@
   flex: 1;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  /* Rows size to their card and the grid scrolls; without this the rows
+     shrink to fit the fixed-height panel and the card text overlaps. */
+  grid-auto-rows: max-content;
+  align-content: start;
+  min-height: 0;
   gap: 1rem;
   padding: 1.5rem;
   overflow-y: auto;
